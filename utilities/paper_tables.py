@@ -49,7 +49,7 @@ def msd(values, fmt):
 
 def agent_table(tag, suites, title):
     print(f"\n**{title}** (`out/paper/{tag}/`; best of 5 as mean ± sd over rollout seeds, greedy beside it)\n")
-    # column order (Arjun, 2026-09-24): all-quad, usable, irregular vertices per vertex, at par
+    # column order: all-quad, usable, irregular vertices per vertex, at par
     print("| suite | n | protocol | all-quad | usable (q >= 0.3) | irregular / vertex | at par (selected) | par on any attempt | q med | q p10 | excess med | elements |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     totals = {}

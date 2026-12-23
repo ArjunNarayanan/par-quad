@@ -1,0 +1,485 @@
+{
+ "steps": 0,
+ "suites": {
+  "straight-holes": {
+   "total": 24,
+   "all_quad": 24,
+   "usable": 24,
+   "at_par": 15,
+   "par_reached": 22,
+   "par_reached_topological": 22,
+   "quality_median": 0.5503890781440736,
+   "quality_p10": 0.43234611361139796,
+   "excess_median": 0.0,
+   "excess_mean": 0.625,
+   "seconds_median": 1.988,
+   "seconds_mean": 4.020458333333333,
+   "seconds_max": 11.688,
+   "domains": [
+    {
+     "draw": 0,
+     "face": 0,
+     "excess": 2,
+     "par": 0,
+     "quality": 0.5472155441570342,
+     "elements": 20,
+     "vertices": 37,
+     "irregular": 2,
+     "corners": 15,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 11.687,
+      "repair": 0.0,
+      "total": 11.688
+     }
+    },
+    {
+     "draw": 1,
+     "face": 0,
+     "excess": 1,
+     "par": 0,
+     "quality": 0.4784011727582964,
+     "elements": 24,
+     "vertices": 38,
+     "irregular": 1,
+     "corners": 16,
+     "par_reached": false,
+     "par_reached_topological": false,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 10.019,
+      "repair": 0.0,
+      "total": 10.02
+     }
+    },
+    {
+     "draw": 2,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.5976857686188983,
+     "elements": 8,
+     "vertices": 16,
+     "irregular": 0,
+     "corners": 10,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 0.97,
+      "repair": 0.0,
+      "total": 0.971
+     }
+    },
+    {
+     "draw": 3,
+     "face": 0,
+     "excess": 2,
+     "par": 0,
+     "quality": 0.44115371203799325,
+     "elements": 39,
+     "vertices": 61,
+     "irregular": 2,
+     "corners": 19,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 11.391,
+      "repair": 0.001,
+      "total": 11.392
+     }
+    },
+    {
+     "draw": 4,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.5976857684900425,
+     "elements": 8,
+     "vertices": 16,
+     "irregular": 0,
+     "corners": 14,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 0.52,
+      "repair": 0.0,
+      "total": 0.52
+     }
+    },
+    {
+     "draw": 5,
+     "face": 0,
+     "excess": 1,
+     "par": 0,
+     "quality": 0.42857142857142855,
+     "elements": 13,
+     "vertices": 23,
+     "irregular": 1,
+     "corners": 10,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 3.364,
+      "repair": 0.0,
+      "total": 3.364
+     }
+    },
+    {
+     "draw": 6,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.6666666666666161,
+     "elements": 14,
+     "vertices": 30,
+     "irregular": 0,
+     "corners": 21,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 1.439,
+      "repair": 0.0,
+      "total": 1.439
+     }
+    },
+    {
+     "draw": 7,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.42857139937730315,
+     "elements": 18,
+     "vertices": 33,
+     "irregular": 0,
+     "corners": 14,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 4.136,
+      "repair": 0.0,
+      "total": 4.136
+     }
+    },
+    {
+     "draw": 8,
+     "face": 0,
+     "excess": 1,
+     "par": 0,
+     "quality": 0.7069148943958805,
+     "elements": 39,
+     "vertices": 57,
+     "irregular": 1,
+     "corners": 14,
+     "par_reached": false,
+     "par_reached_topological": false,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 6.389,
+      "repair": 0.0,
+      "total": 6.389
+     }
+    },
+    {
+     "draw": 9,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.6666666666666666,
+     "elements": 8,
+     "vertices": 16,
+     "irregular": 0,
+     "corners": 11,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 0.688,
+      "repair": 0.0,
+      "total": 0.688
+     }
+    },
+    {
+     "draw": 10,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.5535626121311129,
+     "elements": 18,
+     "vertices": 32,
+     "irregular": 0,
+     "corners": 14,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 2.041,
+      "repair": 0.0,
+      "total": 2.041
+     }
+    },
+    {
+     "draw": 11,
+     "face": 0,
+     "excess": 4,
+     "par": 0,
+     "quality": 0.5010840518743549,
+     "elements": 30,
+     "vertices": 47,
+     "irregular": 4,
+     "corners": 13,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 1.617,
+      "repair": 0.0,
+      "total": 1.617
+     }
+    },
+    {
+     "draw": 12,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.4444444444444444,
+     "elements": 15,
+     "vertices": 29,
+     "irregular": 0,
+     "corners": 20,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 1.743,
+      "repair": 0.0,
+      "total": 1.743
+     }
+    },
+    {
+     "draw": 13,
+     "face": 0,
+     "excess": 1,
+     "par": 0,
+     "quality": 0.594674205367024,
+     "elements": 22,
+     "vertices": 36,
+     "irregular": 1,
+     "corners": 11,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 10.37,
+      "repair": 0.0,
+      "total": 10.37
+     }
+    },
+    {
+     "draw": 14,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.5853657492706005,
+     "elements": 21,
+     "vertices": 38,
+     "irregular": 0,
+     "corners": 18,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 1.934,
+      "repair": 0.0,
+      "total": 1.935
+     }
+    },
+    {
+     "draw": 15,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.6666666666666665,
+     "elements": 8,
+     "vertices": 18,
+     "irregular": 0,
+     "corners": 14,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 0.605,
+      "repair": 0.0,
+      "total": 0.605
+     }
+    },
+    {
+     "draw": 16,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.3744785163939768,
+     "elements": 33,
+     "vertices": 51,
+     "irregular": 0,
+     "corners": 14,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 9.739,
+      "repair": 0.0,
+      "total": 9.739
+     }
+    },
+    {
+     "draw": 17,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.6666666666666665,
+     "elements": 16,
+     "vertices": 29,
+     "irregular": 0,
+     "corners": 9,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 2.074,
+      "repair": 0.0,
+      "total": 2.074
+     }
+    },
+    {
+     "draw": 18,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.47102774063550473,
+     "elements": 13,
+     "vertices": 24,
+     "irregular": 0,
+     "corners": 10,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 1.229,
+      "repair": 0.0,
+      "total": 1.229
+     }
+    },
+    {
+     "draw": 19,
+     "face": 0,
+     "excess": 2,
+     "par": 0,
+     "quality": 0.4898912523395313,
+     "elements": 26,
+     "vertices": 44,
+     "irregular": 2,
+     "corners": 14,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 6.37,
+      "repair": 0.0,
+      "total": 6.371
+     }
+    },
+    {
+     "draw": 20,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.5454545454545454,
+     "elements": 10,
+     "vertices": 19,
+     "irregular": 0,
+     "corners": 11,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 0.664,
+      "repair": 0.0,
+      "total": 0.664
+     }
+    },
+    {
+     "draw": 21,
+     "face": 0,
+     "excess": 1,
+     "par": 0,
+     "quality": 0.5815700097839689,
+     "elements": 31,
+     "vertices": 49,
+     "irregular": 1,
+     "corners": 15,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 5.535,
+      "repair": 0.0,
+      "total": 5.536
+     }
+    },
+    {
+     "draw": 22,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.5854441777794567,
+     "elements": 21,
+     "vertices": 34,
+     "irregular": 0,
+     "corners": 12,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 1.857,
+      "repair": 0.0,
+      "total": 1.857
+     }
+    },
+    {
+     "draw": 23,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.4444444444444444,
+     "elements": 3,
+     "vertices": 8,
+     "irregular": 0,
+     "corners": 8,
+     "par_reached": true,
+     "par_reached_topological": true,
+     "repair_rounds": 0,
+     "seconds": {
+      "attempts": 0.103,
+      "repair": 0.0,
+      "total": 0.103
+     }
+    }
+   ]
+  }
+ },
+ "host": {
+  "machine": "x86_64",
+  "processor": "x86_64",
+  "cpu_count": 64,
+  "torch_threads": 1
+ },
+ "chunks": 4
+}

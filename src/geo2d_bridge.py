@@ -11,10 +11,10 @@ single polygons with straight edges only (`preset="straight"`, `n_holes=0`) --
 and offers the reverse translation, from the agent's final `Tiler` back into
 a `geo2d.Mesh`, so the results can be scored with geo2d's own quality tools.
 
-`geogen` is its own repository and is consumed here as an installed package
-(`pip install -e /path/to/geogen`); see `import_geo2d` for the fallback.
+`geogen` is its own repository (https://github.com/popersson/geogen) and is
+consumed here as an installed package; see `import_geo2d`.
 
-    import geo2d
+    from geogen import geo2d
     from src.geo2d_bridge import make_geo2d_env, load_model, tiler_to_geo2d_mesh
 
     gs = geo2d.generate_many(0, 10, preset="straight", n_holes=0)
@@ -29,8 +29,6 @@ by default: they are not corners of the domain, and keeping one forces a
 degree-3 mesh vertex at an arbitrary point of a straight edge.
 """
 
-import os
-import sys
 from copy import deepcopy
 
 import math
@@ -39,36 +37,20 @@ import numpy as np
 import envs.polygon_utils as utils
 from src.tiler import Tiler
 
-_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_GEOGEN_PATH = os.path.normpath(os.path.join(_REPO_ROOT, "..", "geogen"))
+def import_geo2d():
+    """Import `geo2d` from the installed `geogen` package.
 
-
-def import_geo2d(path=None):
-    """Import `geo2d`, preferring the installed `geogen` package.
-
-    `geogen` is a separate repository, installed into the environment with
-    `pip install -e /path/to/geogen`. If it is not installed, a checkout at
-    `path`, `$GEOGEN_PATH` or the sibling directory `../geogen` is tried, so
-    a fresh clone next to this one still works without any setup.
+    `geogen` is a separate repository; install it into this environment with
+        pip install "geogen @ git+https://github.com/popersson/geogen.git"
+    (requirements.txt pins the commit the paper's domains were checked against).
     """
     try:
-        import geo2d
+        from geogen import geo2d
         return geo2d
-    except ImportError:
-        pass
-    path = path or os.environ.get("GEOGEN_PATH", DEFAULT_GEOGEN_PATH)
-    if os.path.isdir(os.path.join(path, "geo2d")):
-        if path not in sys.path:
-            sys.path.insert(0, path)
-        try:
-            import geo2d
-            return geo2d
-        except ImportError:
-            pass
-    raise ImportError(
-        "geo2d is not available. Install the geogen package into this environment, e.g.\n"
-        "    pip install -e /path/to/geogen\n"
-        "or point GEOGEN_PATH at a geogen checkout.")
+    except ImportError as error:
+        raise ImportError(
+            "geo2d is not available. Install the geogen package into this environment:\n"
+            "    pip install \"geogen @ git+https://github.com/popersson/geogen.git\"") from error
 
 
 # --------------------------------------------------------------------------- geometry -> Tiler
@@ -834,8 +816,50 @@ def tiler_to_geo2d_mesh(graph):
     return geo2d.Mesh(nodes, elements)
 
 
+def raw_env_summary(env):
+    """The env's numbers WITHOUT untangling. Only for a deliberate before/after.
+
+    Named, not a flag. A default argument is something the next call site gets
+    wrong by omission; a distinct name has to be asked for on purpose, and
+    `test_scoring_untangles.py` fails the build if a scorer reaches for it.
+    """
+    return _read_summary(env)
+
+
 def env_summary(env):
-    """The win test's ingredients, read off the env."""
+    """The win test's ingredients, read off the env. UNTANGLES FIRST by default.
+
+    This default is the whole point. `EvaluatorAngleEnv.is_at_par` short-circuits
+
+        if not self.is_topologically_at_par():
+            return False
+
+    and the untangler lives past that return, inside `evaluate_candidate`. So a
+    mesh that misses par TOPOLOGICALLY is never untangled, and every scorer that
+    reads `min_quality` off the env reports a raw Laplacian number for it. On the
+    60-100 corner holdout only 2 of 48 meshes reach par, so 46 of them were being
+    scored un-untangled -- which is where "38 of 48 contain an inverted element"
+    came from.
+
+    This is the THIRD time this class of bug has been found (the generator's
+    acceptance gate measured the smoother; the Gmsh table untangled only our
+    side; candidates were ranked before untangling, which changed the winner on
+    4 of 10 domains). Every previous fix was at a call site, and the next call
+    site made it again. Untangling on the read makes it happen by construction.
+
+    `resmooth_env` never returns something worse than it was given, so this can
+    only improve a reading, and it is safe to apply twice. To measure the
+    pre-untangle state deliberately, call `raw_env_summary`, as
+    `evaluate_geo2d` does for its before/after pair.
+    """
+    try:
+        resmooth_env(env)
+    except Exception:
+        pass
+    return _read_summary(env)
+
+
+def _read_summary(env):
     return {
         "par": int(env.par),
         "face_score": int(env.global_face_score),
@@ -902,7 +926,7 @@ def resmooth_mesh(mesh, corners, iters=10, method="optimize", slide="optimize",
     which is the same rule the outer guard already follows.
     """
     geo2d = import_geo2d()
-    from geo2d.smooth import _min_quality, _NodeCorners, _optimize_node  # noqa: E402
+    from geogen.geo2d.smooth import _min_quality, _NodeCorners, _optimize_node  # noqa: E402
 
     corners = np.asarray(corners, dtype=bool)
     boundary = mesh.is_boundary()

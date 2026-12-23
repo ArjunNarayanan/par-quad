@@ -41,13 +41,36 @@ class TestQualityPotential(unittest.TestCase):
     def test_off_by_default(self):
         self.assertEqual(_env(0.0).quality_potential_weight, 0.0)
 
-    def test_an_unfinished_face_is_never_judged(self):
-        """A raw polygon scores -1 for a reflex corner; that is not a mesh."""
+    def test_an_unfinished_mesh_is_judged_too(self):
+        """Deliberate inversion of the old contract, 2026-09-22.
+
+        This used to assert the opposite -- that a raw polygon carries no
+        shortfall, because "that is not a mesh". True, but it made an
+        UNFINISHED mesh score BETTER on the quality axis than a finished one,
+        since a face that is not yet a quad contributed nothing. With quality
+        in the potential that is a standing incentive to stall: closing a face
+        buys 2/d0 of face score, and if the new quad drops the worst corner by
+        more than about 2/w_q, refusing to close it pays better.
+
+        The reflex corner the old test was protecting against is harmless in a
+        potential, where only DIFFERENCES are rewarded. It is kept out of
+        `initial_defect` by `_topological_potential` instead.
+        """
         weighted = _env(4.0)
         weighted.reset()
         self.assertGreater(weighted.global_face_score, 0)
-        # no face is a quad yet, so there is nothing to charge for
-        self.assertEqual(weighted.quality_shortfall(), 0.0)
+        self.assertGreater(weighted.quality_shortfall(), 0.0,
+                           "a raw polygon has real shortfall and must be charged")
+
+    def test_initial_defect_ignores_the_quality_term(self):
+        """Otherwise the normaliser moves when quality_potential_weight does."""
+        light, heavy = _env(0.0), _env(20.0)
+        light.reset()
+        heavy.reset()
+        self.assertAlmostEqual(light.initial_defect, heavy.initial_defect, places=9,
+                               msg="initial_defect must count topological defects "
+                                   "only; a raw polygon now carries ~1.4 of "
+                                   "shortfall and would inflate it")
 
     def test_it_charges_from_the_first_finished_face(self):
         """Not gated on the WHOLE mesh being done.
@@ -106,3 +129,45 @@ class TestQualityPotential(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("aggregate", ["min", "min+mean", "sum"])
+def test_opening_a_bad_quad_never_lowers_the_charge(aggregate):
+    """The loophole, under every aggregate that carries the worst element in
+    full: a 10 x 1 slab meshed as one quad (shape quality 0.198) opened by a
+    vertex on its long side. The new vertex sits at a flat corner, so the open
+    face is charged at least as much.
+
+    `mean` is left out on purpose and cannot have this guarantee: splitting the
+    long side genuinely improves the two corners beside it (aspect 10 -> 5,
+    0.198 -> 0.385), and averaging dilutes the new flat corner, so the charge
+    falls 0.202 -> 0.167. That is the same property that made a pure mean erode
+    the worst element in `curved-dense-v1`; no live config uses it."""
+    from copy import deepcopy
+    from envs.global_angle_env import AngleEnv
+    from src.tiler import Tiler
+
+    class Slab:
+        def __call__(self):
+            coordinates = {0: [0.0, 0.0], 1: [10.0, 0.0], 2: [10.0, 1.0], 3: [0.0, 1.0]}
+            return Tiler.from_face_loops([[0, 1, 2, 3]], coordinates), {0: 2, 1: 2, 2: 2, 3: 2}
+
+    env = AngleEnv(face_desired_degree=4, graph_initializer=Slab(), template_size=32,
+                   resample_if_at_par=False, quality_metric="shape",
+                   quality_potential_weight=20.0, quality_aggregate=aggregate,
+                   smooth_iterations=0)
+    env.reset()
+    before = env.quality_shortfall()
+    assert before > 0.19
+    graph = deepcopy(env.graph)
+    long_side = next(h for h in graph.half_edge_list()
+                     if abs(graph.vertex_coordinate(graph.target_vertex(h, tag=False))[0]
+                            - graph.vertex_coordinate(graph.source_vertex(h, tag=False))[0]) > 5)
+    graph.insert_vertex(long_side)
+    env.graph = graph
+    env._update_half_edge_angles()
+    assert env.global_l1_face_score() > 0
+    assert env.quality_shortfall() >= before - 1e-9

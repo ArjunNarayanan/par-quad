@@ -117,7 +117,7 @@ def test_the_verdict_is_cached_within_a_step():
 @pytest.mark.parametrize("k", [4, 5, 6])
 def test_every_pinwheel_is_accepted(k):
     """k=4 sits at 0.203 under a Laplacian; the old gate refused exactly it."""
-    pytest.importorskip("geo2d")
+    pytest.importorskip("geogen.geo2d")
     graph, desired, _ = pinwheel_annulus_mesh(k=k, rng=np.random.default_rng(0))
     env = EvaluatorAngleEnv(
         face_desired_degree=4,
@@ -134,7 +134,7 @@ def test_every_pinwheel_is_accepted(k):
 
 def test_the_old_env_refuses_the_tightest_pinwheel():
     """The regression this env exists to fix; if this ever passes, drop the env."""
-    pytest.importorskip("geo2d")
+    pytest.importorskip("geogen.geo2d")
     graph, desired, _ = pinwheel_annulus_mesh(k=4, rng=np.random.default_rng(0))
     env = AngleEnvWithLength(
         face_desired_degree=4,
@@ -157,7 +157,7 @@ def test_the_untangler_actually_runs():
     accept the pinwheels for the wrong reason. So assert the untangler MOVES the
     number, not just that the verdict is right.
     """
-    pytest.importorskip("geo2d")
+    pytest.importorskip("geogen.geo2d")
     graph, desired, _ = pinwheel_annulus_mesh(k=4, rng=np.random.default_rng(0))
     env = EvaluatorAngleEnv(
         face_desired_degree=4,
@@ -180,7 +180,7 @@ def test_the_untangler_actually_runs():
 
 def test_an_uncopyable_initializer_does_not_silently_degrade_the_gate():
     """A geo2d-backed Mixture cannot be deepcopied; the gate must not care."""
-    pytest.importorskip("geo2d")
+    pytest.importorskip("geogen.geo2d")
     import sys as _sys
 
     class _Uncopyable(RandomPolygon):

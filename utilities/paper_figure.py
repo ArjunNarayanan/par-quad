@@ -3,7 +3,7 @@
 Three steps, each re-runnable on its own so the drawing never reruns the agent:
 
     # 1. pick the domains: per suite, the one closest to that suite's medians
-    venv/bin/python utilities/paper_figure.py select -scores out/paper/mit-q-2M-b6-repair3 \\
+    venv/bin/python utilities/paper_figure.py select -scores out/paper/released \\
         -suites straight-holes,straight-transfer
 
     # 2. compute: the agent's mesh under the paper's procedure (the scorer itself,
@@ -11,12 +11,22 @@ Three steps, each re-runnable on its own so the drawing never reruns the agent:
     #    and Gmsh quasi-structured as close to it as it can get, both untangled as
     #    in the tables
     venv/bin/python utilities/paper_figure.py compute -suite straight-holes -draw 11 \\
-        -config models/paper-2026-09-24/pinwheel-mit-q-v1.config.yml \\
-        -checkpoint models/paper-2026-09-24/pinwheel-mit-q-v1-2M.zip -out out/figure
+        -config models/paper-2026-09-24/pinwheel-mitq-e2e-v1.config.yml \\
+        -checkpoint models/paper-2026-09-24/pinwheel-mitq-e2e-v1-4M.zip -out out/figure
+
+    # 2'. or assemble: rows from meshes that already exist -- our seed-0 mesh from
+    #     utilities/paper_procedure.sh, Gmsh recomputed as `compute` does, and the agent of
+    #     Narayanan et al. (2024) from its released meshes (the in-distribution gallery)
+    venv/bin/python utilities/paper_figure.py assemble \\
+        -rows straight:2,polycube:13,straight-holes:10,polycube-holes:4 \\
+        -ours out/procedure/released/seed0-meshes -out out/figure-indist
 
     # 3. render: vector PDF at the paper's text width
     venv/bin/python utilities/paper_figure.py render -rows straight-holes:11,straight-transfer:3 \\
         -meshes out/figure -out figures/fig-gallery.pdf
+    venv/bin/python utilities/paper_figure.py render -meshes out/figure-indist \\
+        -rows straight:2,polycube:13,straight-holes:10,polycube-holes:4 \\
+        -columns agent,cad2024,blossom,quasi-structured -out figures/fig-gallery-indist.pdf
 
 What is drawn: every element in one neutral fill; elements below the usability
 bar (shape quality < 0.3, the tables' bar) tinted and hatched; non-quadrilateral
@@ -35,7 +45,8 @@ import numpy as np
 
 sys.path.append(os.getcwd())
 
-PROCEDURE = ["-n_samples", "4", "-max_steps_factor", "6.0", "-repair_rounds", "3", "-repair_bar", "0.3"]
+PROCEDURE = ["-n_samples", "4", "-max_steps_factor", "6.0", "-repair_rounds", "3", "-repair_bar", "0.3",
+             "-repair_budget", "50"]
 
 
 # --------------------------------------------------------------------------- select
@@ -239,6 +250,74 @@ def compute(args):
 
 # --------------------------------------------------------------------------- arcs
 
+def _cad2024_mesh(geometry, run, par):
+    """The agent of Narayanan et al. (2024) on this domain (one entry of
+    `out/cad2024/full_out.json`, already in the bridge's normalised frame), drawn and scored as the tables
+    score it: element quality on its own smoothed geometry or after our untangler,
+    whichever has the better minimum; degrees read against the domain's wants."""
+    from src.geo2d_bridge import import_geo2d, resmooth_mesh
+    from utilities.compare_gmsh import corner_wants, domain_corner_wants
+    geo2d = import_geo2d()
+    nodes = np.asarray(run["nodes"], float)
+    elements = [list(map(int, q)) for q in run["quads"]]
+    own = geo2d.Mesh(nodes, elements)
+    candidates = [(np.asarray(own.quality(), float), nodes)]
+    try:
+        smoothed = resmooth_mesh(geo2d.Mesh(nodes, elements), own.is_boundary(), iters=4,
+                                 method="optimize", slide=False)
+        candidates.append((np.asarray(smoothed.quality(), float), np.asarray(smoothed.nodes, float)))
+    except Exception:
+        pass
+    quality, nodes = max(candidates, key=lambda c: float(c[0].min()))
+    wants, tol = domain_corner_wants(geometry, normalize=True)
+    degree, boundary = _node_degrees(elements)
+    vertices = []
+    for node, deg in degree.items():
+        if node in boundary:
+            key = (round(float(nodes[node][0]) / tol), round(float(nodes[node][1]) / tol))
+            options = wants.get(key) or corner_wants(180.0)
+        else:
+            options = (4,)
+        vertices.append(dict(node=node, degree=int(deg), wants=tuple(int(w) for w in options)))
+    return dict(nodes=nodes, elements=elements, face_quality=[float(q) for q in quality],
+                vertices=vertices, variant="cad2024", par=par, corners=None)
+
+
+def assemble(args):
+    """Build a row's pickles from outputs that already exist: our agent's mesh from the
+    paper procedure's saved seed-0 meshes, Gmsh recomputed as `compute` does, and the
+    2024 agent from its released meshes (`out/cad2024/full_out.json`; start mesh picked
+    per domain as in the tables: usable first, then excess over par, then quality)."""
+    import shutil
+    os.makedirs(args.out, exist_ok=True)
+    runs = {(r["suite"], r["draw"], r["setting"]): r for r in json.load(open(args.cad2024_runs))}
+    scored = [r for r in json.load(open(args.cad2024_scored)) if "error" not in r]
+    for token in args.rows.split(","):
+        suite, draw = token.split(":")
+        draw = int(draw)
+        base = os.path.join(args.out, f"{suite}.draw{draw:03d}")
+        shutil.copy(os.path.join(args.ours, f"{suite}.draw{draw:03d}.pkl"), base + ".pkl")
+        agent = pickle.load(open(base + ".pkl", "rb"))
+        record = agent["record"]
+        geometry, _ = _geometry(suite, draw, args.seed)
+        # corners as the paper counts them: outline and hole corners, collinear points dropped
+        from src.geo2d_bridge import geometry_loops
+        outer, holes = geometry_loops(geometry, drop_collinear=True)
+        corners = len(outer) + sum(len(h) for h in holes)
+        for variant in ("blossom", "quasi-structured"):
+            mesh = _gmsh(geometry, record["elements"], variant, record["par"], agent=agent)
+            if mesh is not None:
+                mesh["corners"] = corners
+            pickle.dump(mesh, open(f"{base}.{variant}.pkl", "wb"))
+        rows = [r for r in scored if r["suite"] == suite and r["draw"] == draw]
+        pick = min(rows, key=lambda r: (not r["usable"], r["excess"], -r["quality"]))
+        mesh = _cad2024_mesh(geometry, runs[(suite, draw, pick["setting"])], record["par"])
+        mesh["corners"] = corners
+        pickle.dump(mesh, open(f"{base}.cad2024.pkl", "wb"))
+        print(f"{suite}:{draw}  ours {len(agent['elements'])}  2024 ({pick['setting']}) {len(mesh['elements'])} "
+              f"min q {min(mesh['face_quality']):.2f}", flush=True)
+
+
 def _domain_arcs(meshes_dir, suite, draw, seed=7):
     """The domain's arcs, densely sampled, in the frame the meshes are drawn in
     (cached next to the meshes). Empty for a straight-sided domain."""
@@ -322,8 +401,8 @@ UNDER = "#D55E00"         # vertex with fewer edges than it wants
 INK = "#1f2933"
 MUTED = "#52606d"
 
-COLUMNS = [("agent", "Ours"), ("blossom", "Gmsh blossom, closest count"),
-           ("quasi-structured", "Gmsh quasi-structured")]
+COLUMNS = [("agent", "Ours"), ("cad2024", "Narayanan et al. (2024)"),
+           ("blossom", "Gmsh blossom, closest count"), ("quasi-structured", "Gmsh quasi-structured")]
 SUITE_LABEL = {
     "straight": "chamfered", "polycube": "rectilinear",
     "straight-holes": "chamfered, holes", "polycube-holes": "rectilinear, holes",
@@ -353,9 +432,9 @@ def _load(meshes, suite, draw):
     base = os.path.join(meshes, f"{suite}.draw{draw:03d}")
     agent = pickle.load(open(base + ".pkl", "rb"))
     out = {"agent": agent}
-    for variant in ("blossom", "quasi-structured"):
+    for variant in ("cad2024", "blossom", "quasi-structured"):
         path = f"{base}.{variant}.pkl"
-        if os.path.exists(path):          # a gallery may carry only some of the Gmsh columns
+        if os.path.exists(path):          # a gallery may carry only some of the comparison columns
             out[variant] = pickle.load(open(path, "rb"))
     return out
 
@@ -541,9 +620,17 @@ def main():
     p.add_argument("-width", default=5.5, type=float, help="inches; the ICLR text width")
     p.add_argument("-row_height", default=1.45, type=float, help="inches per domain row")
     p.add_argument("-png", default=None, help="also write a 300-dpi PNG (for review)")
-    p.add_argument("-columns", default="agent,blossom,quasi-structured", help="which panels, in COLUMNS order")
+    p.add_argument("-columns", default="agent,blossom,quasi-structured",
+                   help="which panels, in COLUMNS order: agent, cad2024, blossom, quasi-structured")
+    p = sub.add_parser("assemble")
+    p.add_argument("-rows", required=True, help="suite:draw,suite:draw,...")
+    p.add_argument("-ours", required=True, help="the paper procedure's seed-0 meshes")
+    p.add_argument("-cad2024_runs", default="out/cad2024/full_out.json", help="the 2024 agent's meshes")
+    p.add_argument("-cad2024_scored", default="out/cad2024/full_scored.json", help="their scores")
+    p.add_argument("-seed", default=7, type=int)
+    p.add_argument("-out", default="out/figure")
     args = parser.parse_args()
-    {"select": select, "compute": compute, "render": render}[args.command](args)
+    {"select": select, "compute": compute, "render": render, "assemble": assemble}[args.command](args)
 
 
 if __name__ == "__main__":

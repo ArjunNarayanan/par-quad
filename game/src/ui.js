@@ -377,6 +377,8 @@ const LEVEL_HINTS = {
   "Square hole": "Work around the ring, tile by tile. The seam line belongs — keep it!",
   "Triforce ring": "Tile around the ring. The little seam line already belongs — keep it!",
   "Gear": "One cut across each tooth makes six tiles fast. Then the ring of dots left in the middle is the real puzzle.",
+  "Half disc": "Every dot on the curve wants a line going inward. A tile that owns two curved sides at one dot is flat there.",
+  "Fingertip": "Same curve as Half disc, on a finger. Get the tip right and the rest follows.",
 };
 
 const LEVEL_NOTES = {
@@ -394,6 +396,8 @@ const LEVEL_NOTES = {
   "Square hole": "A hole! Inside corners cancel outside corners: perfect 0 possible. Holes help.",
   "Triforce ring": "Pointy corners and hole corners cancel exactly: par 0, a perfect mesh.",
   "Gear": "The teeth are the easy part — one cut each. What is left is a 12-sided ring, and a round ring secretly wants to be a square: exactly 4 dots must stay unhappy. That is the par.",
+  "Half disc": "The obvious two-tile answer scores par 2 -- and leaves two curve dots flat (quality 0). Can you keep par and give every curve dot its inward line? The unhappy dots have to move somewhere.",
+  "Fingertip": "The tip the agent gets wrong: it hides the flat dot one step inside, as a dot with only two lines. Par 2.",
 };
 
 let tut = null; // { i, steps } while a card sequence is active

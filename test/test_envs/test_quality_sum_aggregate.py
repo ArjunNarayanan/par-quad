@@ -1,4 +1,5 @@
-"""`quality_aggregate: sum` charges one shortfall per finished quad, its worst corner.
+"""`quality_aggregate: sum` charges one shortfall per face, its worst corner -- every face,
+finished or not (it once skipped unfinished faces, which made leaving a bad quad open free).
 
 Extensive, unlike min / mean / min+mean, which are one bounded number per mesh.
 """
@@ -20,7 +21,7 @@ def _env(aggregate):
 def _play_until_some_quads(env, n=3):
     rng = np.random.default_rng(0)
     for _ in range(200):
-        if len(env._target_face_worst_corners()) >= n:
+        if sum(1 for f in env.graph.face_list() if env.graph.face_degree(f) == 4) >= n:
             return True
         mask = env._get_obs()["mask"]
         valid = np.flatnonzero(np.isfinite(mask))
@@ -34,7 +35,7 @@ def test_sum_is_the_sum_of_per_face_worst_corner_shortfalls():
     worst = env._target_face_worst_corners()
     expected = sum(max(0.0, 0.4 - q) for q in worst)
     assert np.isclose(env.quality_shortfall(), expected)
-    assert len(worst) == sum(1 for f in env.graph.face_list() if env.graph.face_degree(f) == 4)
+    assert len(worst) == len(env.graph.face_list()), "every face is judged, finished or not"
 
 
 def test_sum_charges_each_bad_face_in_full():

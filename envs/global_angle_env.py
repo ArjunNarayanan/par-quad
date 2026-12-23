@@ -33,6 +33,7 @@ class AngleEnv(gym.Env):
             graph_initializer,
             template_size=32,
             max_steps_factor=1.5,
+            curved_max_steps_factor=None,
             min_max_steps=8,
             logdir=None,
             max_edge_addition_steps=3,
@@ -93,6 +94,7 @@ class AngleEnv(gym.Env):
 
         self.template_size = template_size
         self.max_steps_factor = max_steps_factor
+        self.curved_max_steps_factor = curved_max_steps_factor
         self.min_max_steps = min_max_steps
 
         self.num_steps = 0
@@ -312,6 +314,7 @@ class AngleEnv(gym.Env):
             graph_initializer,
             template_size=template_size,
             max_steps_factor=max_steps_factor,
+            curved_max_steps_factor=config.get("curved_max_steps_factor", None),
             min_max_steps=min_max_steps,
             logdir=logdir,
             max_edge_addition_steps=max_edge_addition_steps,
@@ -372,9 +375,22 @@ class AngleEnv(gym.Env):
         return 11
 
     def _compute_max_steps(self):
+        """The move budget, a multiple of the starting half-edge count.
+
+        `curved_max_steps_factor`, when set, replaces the factor on a domain with
+        boundary arcs. A densified arc already adds its vertices to the half-edge
+        count, but every arc vertex wants three and so needs its own inward edge,
+        which is more work per boundary vertex than a straight polygon has.
+        Measured on the trained curved arms (2026-09-27): re-scored at 6x instead
+        of 3x, 33 of the 34 curved domains that failed the 0.3 bar recovered, at
+        unchanged excess over par. It is read at reset, so it follows the domain.
+        """
+        factor = self.max_steps_factor
+        if self.curved_max_steps_factor is not None and self.graph.boundary_arcs:
+            factor = self.curved_max_steps_factor
         return max(
             self.min_max_steps,
-            int(np.ceil(self.max_steps_factor * self.graph.number_of_half_edges())),
+            int(np.ceil(factor * self.graph.number_of_half_edges())),
         )
 
     @staticmethod
@@ -629,28 +645,31 @@ class AngleEnv(gym.Env):
         return gain
 
     def quality_shortfall(self):
-        """How far the FINISHED part of the mesh falls short of the quality bar.
+        """How far the mesh falls short of the quality bar, over EVERY face.
 
-        Measured over the corners of faces that are ALREADY the target element,
-        and over nothing else. The earlier version gated the whole term on
-        `face_score == 0`, which was meant to avoid judging a raw polygon (a
-        reflex corner scores -1, a 1.4 shortfall on the start state) but had a
-        worse consequence: quality contributed exactly zero until the mesh was
-        already complete, so the agent got no guidance on HOW to finish, only
-        that finishing was worth four-plus units. Measured on curved-holes, it
-        bought that: all-quad went 9/16 -> 13/16 while the tenth percentile of
-        per-mesh quality went +0.16 -> -0.33.
+        Measured over the corners of all faces, finished or not (see
+        `_target_face_qualities` for why the unfinished ones must count). The
+        earlier version gated the whole term on `face_score == 0`, which gave
+        the agent no guidance on HOW to finish, only that finishing was worth
+        four-plus units: measured on curved-holes, all-quad went 9/16 -> 13/16
+        while the tenth percentile of per-mesh quality went +0.16 -> -0.33.
+        Its successor judged only faces that were already quads, which gave the
+        signal from the first quad onwards but made leaving a face open free.
 
-        Restricting to quad faces gives the signal from the first quad onwards
-        and still never judges an unfinished face. Early on few faces qualify,
-        so the term is naturally small and grows as the mesh comes together.
+        An unfinished face is judged by its own corners, which is usually the
+        right charge without a special case: a vertex inserted on an edge sits
+        at a 180-degree corner of quality zero, so a face opened that way is
+        charged the full bar until it is closed. A raw polygon's reflex corners
+        (quality about -1) make the term large at reset; only differences are
+        rewarded, and `initial_defect` excludes it.
         """
         qualities = self._target_face_qualities()
         if not qualities:
             return 0.0
         ideal = np.sin(np.radians(self.desired_angle))
         if self.quality_aggregate == "sum":
-            # EXTENSIVE: one shortfall per finished face, its worst corner, summed.
+            # EXTENSIVE: one shortfall per face, its worst corner, summed -- every
+            # face, finished or not, for the same reason as the other aggregates.
             # The other aggregates are one bounded number per mesh, and against
             # the face term (one charge per open face, 10-30 of them on the way)
             # that let the policy amortise a single bad element against many
@@ -672,7 +691,14 @@ class AngleEnv(gym.Env):
         return worst
 
     def _target_face_worst_corners(self):
-        """The worst raw corner quality of each face that is already a quad."""
+        """The worst raw corner quality of each face, finished or not.
+
+        It used to skip faces that were not yet quads, which left the loophole
+        `_target_face_qualities` describes open on the sum path: opening a badly
+        shaped quad removed its charge. Measured under `min` at w_q 20 before the
+        min path was fixed, a training arm's curved completion fell 38 -> 19 of
+        48 in 1M steps while every mesh it finished was usable.
+        """
         if self.quality_metric == "shape":
             corners = self.graph.corner_shape_qualities()
         else:
@@ -680,15 +706,35 @@ class AngleEnv(gym.Env):
                        for h, a in self.half_edge_angles.items()}
         out = []
         for face in self.graph.face_list():
-            if self.graph.face_degree(face) != self.face_desired_degree:
-                continue
             own = [corners[h] for h in self.graph.face_half_edges(face) if h in corners]
             if own:
                 out.append(min(own))
         return out
 
     def _target_face_qualities(self):
-        """Raw corner qualities, for corners of faces that are already quads."""
+        """Raw corner qualities over EVERY face, finished or not.
+
+        It used to skip faces that were not yet the target element, which made
+        an UNFINISHED mesh score better on the quality axis than a finished
+        one: a face that is still a hexagon contributed nothing, so leaving it
+        open was free. With quality in the potential that is a live incentive
+        to stall -- closing a 6-gon buys 2/d0 of face score, and if the new quad
+        drops the worst corner by more than about 2/w_q the agent is paid to
+        refuse. `intensive-v1` is the one run with quality in the potential and
+        it has the best quality of any run (min q +0.606) with the worst
+        completion (84/96), which is that signature.
+
+        Measuring everything also makes the two quality paths agree. The
+        terminal `quality_penalty` charge reads `min_element_quality()`, which
+        never skipped anything, so the comment claiming the potential form
+        "telescopes to the same terminal value" was false.
+
+        The cost is that a raw polygon now carries a real shortfall at reset (a
+        reflex corner scores about -1, so roughly 1.4). That is fine for a
+        potential -- only DIFFERENCES are rewarded -- but it must be kept out
+        of `initial_defect`, or the normaliser would depend on
+        `quality_potential_weight`. See `_capture_initial_defect`.
+        """
         if self.quality_metric == "shape":
             corners = self.graph.corner_shape_qualities()
         else:
@@ -696,8 +742,6 @@ class AngleEnv(gym.Env):
                        for h, a in self.half_edge_angles.items()}
         out = []
         for face in self.graph.face_list():
-            if self.graph.face_degree(face) != self.face_desired_degree:
-                continue
             for half_edge in self.graph.face_half_edges(face):
                 if half_edge in corners:
                     out.append(corners[half_edge])
@@ -722,7 +766,27 @@ class AngleEnv(gym.Env):
         keeps a zero-defect start's rewards O(1); a floor of 1e-6 turned them
         into rewards of 1e6 and value losses of 1e11.
         """
-        return max(-self._compute_potential(), 1.0)
+        return max(-self._topological_potential(), 1.0)
+
+    def _topological_potential(self):
+        """The potential's TOPOLOGICAL terms -- what `initial_defect` counts.
+
+        Face, vertex and boundary under-degree, each at its configured weight:
+        the defects an episode starts with, of which a return is the fraction
+        recovered. The GEOMETRIC terms (element quality, clearance) are left out
+        on purpose. They are still divided by `initial_defect` -- that is what
+        keeps their exchange rate against topology domain-independent -- but
+        counting them IN it would make the divisor move with their weights:
+        measured over every face, a raw polygon carries about 1.4 of quality
+        shortfall at reset (reflex corners), so at w_q=15 the divisor would jump
+        from about 28 to 49 and silently rescale every reward.
+        """
+        vertex_defect = abs(self.global_vertex_score - self.par)
+        potential = -(self.face_potential_weight * self.global_face_score
+                      + self.vertex_potential_weight * vertex_defect)
+        if self.boundary_underdegree_weight:
+            potential -= self.boundary_underdegree_weight * self.boundary_underdegree()
+        return potential
 
     def _update_scores_on_reset(self):
         self._update_global_face_score()
@@ -1206,6 +1270,13 @@ class AngleEnv(gym.Env):
         driver = getattr(self, "demo_driver", None)
         return None if driver is None else driver.next_action(self)
 
+    def next_forced_action_for_self(self):
+        """Whatever action the trainer must take next instead of sampling, or None.
+
+        Here only a demonstration's; `envs.surgery_env.SurgeryEnv` adds its seed move.
+        """
+        return self.next_demo_action_for_self()
+
     def is_at_par(self):
         """True when the mesh is as good as this domain topologically allows."""
         if self.global_face_score != 0:
@@ -1494,6 +1565,8 @@ class AngleEnv(gym.Env):
         return action_mask
 
     def _build_action_mask(self):
+        if self._mask_is_face_degree_only():
+            return self._build_face_degree_mask()
         num_slots = len(self.index_to_half_edge)
         n_actions = self.num_actions_per_half_edge
         action_mask = np.full(self.total_num_actions_in_template, -np.inf, dtype=np.float32)
@@ -1503,6 +1576,50 @@ class AngleEnv(gym.Env):
                 if self.is_valid_action(base + local):
                     action_mask[base + local] = 0.0
         return action_mask
+
+    def _mask_is_face_degree_only(self):
+        """True when validity reduces to `is_valid_chord_insert`, which reads only
+        the face degree, plus an always-valid vertex insert.
+
+        That is the default vocabulary: no deletes, no inverse block, no
+        flat/thin-quad preferences, and no subclass redefining `is_valid_action`.
+        Any of those sends the mask back through the per-action loop.
+        """
+        return (not self.allow_delete
+                and self._inverse_block is None
+                and not self.mask_flat_quads
+                and not self.mask_thin_quads
+                and type(self).is_valid_action is AngleEnv.is_valid_action)
+
+    def _build_face_degree_mask(self):
+        """`_build_action_mask` for the face-degree-only case, one face lookup a slot.
+
+        Equal to the per-action loop by construction -- the chord test below is
+        `is_valid_edge_insert` and `is_valid_chord_insert` written out for the
+        `k` of every local chord action at once -- and test_fast_action_mask
+        holds the two equal on live states.
+        """
+        half_edges = self.graph.half_edges
+        face_degrees = self.graph.face_degrees
+        tag = self.graph.half_edge_tag
+        # face degree per slot, 0 for a slot that is not a live half-edge: every
+        # chord test below fails on degree 0, and `live` gates the vertex insert
+        degrees = np.array([face_degrees[half_edges[h].face]
+                            if h[1] == tag and h in half_edges else 0
+                            for h in self.index_to_half_edge], dtype=np.int64)
+        live = degrees > 0
+        steps = np.arange(self.max_edge_addition_steps) + self._chord_offset
+        d = degrees[:, None]
+        chords = ((steps >= 0) & (steps < d - 1)
+                  & (steps + 2 >= self.min_face_degree)
+                  & (d - steps >= self.min_face_degree) & live[:, None])
+
+        mask = np.full((self.template_size, self.num_actions_per_half_edge), -np.inf,
+                       dtype=np.float32)
+        slots = len(degrees)
+        mask[:slots, :self.max_edge_addition_steps][chords] = 0.0
+        mask[:slots, self._insert_vertex_action][live] = 0.0
+        return mask.reshape(-1)
 
     def _get_progress(self):
         return np.array([self.num_steps / self.max_steps], dtype=np.float32)
@@ -1707,8 +1824,11 @@ class AngleEnv(gym.Env):
         #
         # Solving stays strictly better than not: the same mesh timed out pays
         # the same shortfall AND forgoes par_bonus.
-        # ... unless the shortfall is already in the potential, where it has been
-        # charged step by step and telescopes to the same terminal value
+        # ... unless the shortfall is already in the potential, where it has
+        # been charged step by step. The two now measure the same mesh (every
+        # face), though not identically: the potential form uses
+        # `quality_aggregate` and is divided by `initial_defect`, this one is
+        # the raw global minimum and is not.
         if (self.reward_mode not in ("legacy",) and self.terminated
                 and not self.exception_occurred and self.quality_penalty > 0
                 and not self.quality_potential_weight
@@ -1751,6 +1871,13 @@ class AngleEnv(gym.Env):
 
         self._inverse_block = None
         self._visited = set()
+        # The sticky centre belongs to the PREVIOUS mesh. Half-edge ids restart
+        # from zero, so a stale one often names a live half-edge of the new mesh,
+        # and `_sticky_center` would keep it -- making the first window of every
+        # episode depend on whatever ran before, including the constructor's own
+        # unseeded reset. Forget it, so a start state alone fixes the episode.
+        self.template_center = None
+        self._center_face_witnesses = ()
         self._update_half_edge_angles()
         self.vertex_desired_options = self._compute_desired_options()
         self._set_half_edge_template_center(self.graph.half_edge_list())

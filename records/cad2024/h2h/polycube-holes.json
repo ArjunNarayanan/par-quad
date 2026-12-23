@@ -1,0 +1,440 @@
+{
+ "rows": {
+  "cad2024-2x": [
+   {
+    "draw": 0,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.3333333333333334,
+    "vertex_score": 6,
+    "par": 0,
+    "setting": "coarsest"
+   },
+   {
+    "draw": 1,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.3586886396465247,
+    "vertex_score": 6,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 2,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.0,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "coarsest"
+   },
+   {
+    "draw": 3,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.36623038273059993,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 4,
+    "failed": false,
+    "all_quad": true,
+    "quality": -8.51556878600129e-07,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 5,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.44657863145258103,
+    "vertex_score": 6,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 6,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.47257464541356226,
+    "vertex_score": 60,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 7,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.40449438202247184,
+    "vertex_score": 8,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 8,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.22670270205827484,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 9,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.5774231263314787,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 10,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.045324632622606706,
+    "vertex_score": 0,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 11,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.5255200253710829,
+    "vertex_score": 80,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 12,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.4881314719854903,
+    "vertex_score": 72,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 13,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.48096377039316673,
+    "vertex_score": 8,
+    "par": 0,
+    "setting": "coarsest"
+   },
+   {
+    "draw": 14,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.04646323668007043,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 15,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.31465584153282167,
+    "vertex_score": 8,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 16,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.17201049073010485,
+    "vertex_score": 6,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 17,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.4659670748009632,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 18,
+    "failed": false,
+    "all_quad": true,
+    "quality": -2.4132692409466972e-17,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 19,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.29006703229737957,
+    "vertex_score": 10,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 20,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.2323646150045785,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 21,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.33333333333333326,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "coarsest"
+   },
+   {
+    "draw": 22,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.11454087028466269,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 23,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.2365421613021983,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h1.0"
+   }
+  ],
+  "cad2024-4x": [
+   {
+    "draw": 0,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.285327632465244,
+    "vertex_score": 6,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 1,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.3586886396465247,
+    "vertex_score": 6,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 2,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.0,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "coarsest"
+   },
+   {
+    "draw": 3,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.3566039941061514,
+    "vertex_score": 8,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 4,
+    "failed": false,
+    "all_quad": true,
+    "quality": -8.51556878600129e-07,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 5,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.16696598856486766,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 6,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.025348837098761633,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 7,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.06736832381814162,
+    "vertex_score": 8,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 8,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.22670270205827484,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 9,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.0,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 10,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.045324632622606706,
+    "vertex_score": 0,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 11,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.5255200253710829,
+    "vertex_score": 80,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 12,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.4881314719854903,
+    "vertex_score": 72,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 13,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.2310693893764211,
+    "vertex_score": 8,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 14,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.04646323668007043,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 15,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.3451491489242177,
+    "vertex_score": 6,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 16,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.09185529871582165,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 17,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.9145940571287856,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h0.6"
+   },
+   {
+    "draw": 18,
+    "failed": false,
+    "all_quad": true,
+    "quality": -2.4132692409466972e-17,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 19,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.44690901622509766,
+    "vertex_score": 6,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 20,
+    "failed": false,
+    "all_quad": true,
+    "quality": -0.2323646150045785,
+    "vertex_score": 4,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 21,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.33333333333333326,
+    "vertex_score": 2,
+    "par": 0,
+    "setting": "coarsest"
+   },
+   {
+    "draw": 22,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.22880089646986215,
+    "vertex_score": 0,
+    "par": 0,
+    "setting": "h1.0"
+   },
+   {
+    "draw": 23,
+    "failed": false,
+    "all_quad": true,
+    "quality": 0.30057803468208116,
+    "vertex_score": 6,
+    "par": 0,
+    "setting": "h1.0"
+   }
+  ]
+ }
+}

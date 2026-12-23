@@ -158,7 +158,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 <header class="hero">
   <div class="wrap hero-inner">
     <div>
-      <span class="eyebrow">Reinforcement learning &middot; Mesh generation</span>
+      <span class="eyebrow">ICLR 2027 &middot; Reinforcement learning &middot; Mesh generation</span>
       <h1>Playing to <span class="par">Par</span></h1>
       <p class="tagline">Reinforcement learning for provably optimal quadrilateral block decompositions</p>
       <p class="authors"><b>Arjun Narayanan</b> and <b>Per-Olof Persson</b><br><span>University of California, Berkeley</span></p>
@@ -181,7 +181,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
     <div class="stat blue"><div class="num">90<small> / 96</small></div><div class="lbl">held-out domains meshed provably optimally</div></div>
     <div class="stat"><div class="num">0</div><div class="lbl">median irregular vertices above par, against 7.5&ndash;26 for Gmsh</div></div>
     <div class="stat"><div class="num">2&times;</div><div class="lbl">the training size, still nearly optimal with no retraining</div></div>
-    <div class="stat orange"><div class="num">0</div><div class="lbl">curved domains seen in training, yet at par on 37 of 96</div></div>
+    <div class="stat orange"><div class="num">33<small> / 96</small></div><div class="lbl">curved domains at par after training on curves; Gmsh: none</div></div>
   </div>
 
   <section>
@@ -236,7 +236,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
             <tr><td>Gmsh frontal-quad</td><td>43</td><td>29</td><td>8</td><td>1</td></tr>
             <tr><td>Gmsh quasi-structured</td><td>96</td><td>96</td><td>7.5</td><td>2</td></tr>
             <tr><td>Gmsh blossom-full</td><td>96</td><td>96</td><td>26</td><td>0</td></tr>
-            <tr class="ours"><td>Ours</td><td>96.0</td><td>95.7</td><td>0</td><td>90.2<span class="bar" style="width:56px"></span></td></tr>
+            <tr><td>Narayanan et al. (2024)</td><td>96</td><td>23</td><td>2</td><td>12</td></tr>
+            <tr class="ours"><td>Ours</td><td>96.0</td><td>95.7</td><td>0</td><td>90.3<span class="bar" style="width:56px"></span></td></tr>
           </tbody>
         </table>
       </div>
@@ -249,12 +250,26 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
             <tr><td>Gmsh frontal-quad</td><td>15</td><td>14</td><td>34</td><td>0</td></tr>
             <tr><td>Gmsh quasi-structured</td><td>64</td><td>60</td><td>22</td><td>0</td></tr>
             <tr><td>Gmsh blossom-full</td><td>64</td><td>64</td><td>156</td><td>0</td></tr>
-            <tr class="ours"><td>Ours</td><td>64.0</td><td>62.0</td><td>0.75</td><td>31.0<span class="bar" style="width:29px"></span></td></tr>
+            <tr class="ours"><td>Ours</td><td>63.8</td><td>61.5</td><td>0.5</td><td>31.2<span class="bar" style="width:29px"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tcard">
+        <h3>96 curved domains, 8&ndash;24 corners</h3>
+        <table>
+          <thead><tr><th>Method</th><th>all-quad</th><th>usable</th><th>excess</th><th>at par</th></tr></thead>
+          <tbody>
+            <tr><td>Gmsh blossom</td><td>61</td><td>7</td><td>20</td><td>0</td></tr>
+            <tr><td>Gmsh frontal-quad</td><td>43</td><td>3</td><td>18</td><td>0</td></tr>
+            <tr><td>Gmsh quasi-structured</td><td>96</td><td>6</td><td>10</td><td>0</td></tr>
+            <tr><td>Gmsh blossom-full</td><td>93</td><td>26</td><td>32</td><td>0</td></tr>
+            <tr><td>Ours, straight-sided training only</td><td>93</td><td>81</td><td>4</td><td>18<span class="bar g" style="width:11px"></span></td></tr>
+            <tr class="ours"><td>Ours, with curved training</td><td>96</td><td>95</td><td>2</td><td>33<span class="bar" style="width:21px"></span></td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <p class="note">Gmsh blossom and frontal-quad run at our element count; quasi-structured and blossom-full at their natural sizes, 3&ndash;15&times; ours. Ours: five attempts per domain at a doubled move budget with a split-and-continue repair, averaged over evaluation seeds. Curved-boundary results and full tables are in the paper.</p>
+    <p class="note">Gmsh blossom and frontal-quad run at our element count; quasi-structured and blossom-full at their natural sizes, 1.7&ndash;15&times; ours. Ours: five attempts per domain at a doubled move budget with a split-and-continue repair capped at 50 moves, averaged over evaluation seeds on straight-sided domains and one pass on curved ones, where quality is measured against the arc tangents. The agent with curved training continues from the released agent on an equal mixture of straight-sided and curved domains. Full tables, including win rates, are in the paper; every table rebuilds from the per-domain records in the repository.</p>
   </section>
 
   <section>
@@ -279,14 +294,14 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 cd par-quad
 python3.12 -m venv venv
 venv/bin/pip install -r requirements.txt</code></pre>
-        <p class="note" style="margin-top:0">The paper's domains come from <b>geo2d</b>, released soon. Until then <code>export GEOGEN_PATH=tools/geo2d_lite</code> runs everything on a stand-in generator whose domains differ from the paper's.</p>
+        <p class="note" style="margin-top:0">The paper's domains come from <b>geo2d</b>, part of the <a href="https://github.com/popersson/geogen">geogen</a> package, which <code>requirements.txt</code> installs.</p>
       </div>
       <div>
         <h3>Mesh a domain with the released agent</h3>
 <pre><code>venv/bin/python utilities/animate_rollout.py \
     -suite straight-holes -draw 10 -n 24 \
     -out out -name demo</code></pre>
-        <p class="note" style="margin-top:0">Writes <code>out/demo.mp4</code>. The README covers the paper's evaluation, the Gmsh comparison, the curved repair search and training from scratch (about four hours on a laptop).</p>
+        <p class="note" style="margin-top:0">Writes <code>out/demo.mp4</code>. The README covers both agents, the paper's evaluation, the Gmsh comparison, rebuilding every table from the released records, and training from scratch (about four hours on a laptop).</p>
       </div>
     </div>
   </section>
@@ -306,12 +321,12 @@ venv/bin/pip install -r requirements.txt</code></pre>
   <section id="cite">
     <div class="kicker">Citation</div>
     <h2>Cite this work</h2>
-<pre><code>@article{narayanan2026playing,
-  title   = {Playing to Par: Reinforcement Learning for Provably Optimal
-             Quadrilateral Block Decompositions},
-  author  = {Narayanan, Arjun and Persson, Per-Olof},
-  journal = {arXiv preprint arXiv:2609.32146},
-  year    = {2026}
+<pre><code>@inproceedings{narayanan2027playing,
+  title     = {Playing to Par: Reinforcement Learning for Provably Optimal
+               Quadrilateral Block Decompositions},
+  author    = {Narayanan, Arjun and Persson, Per-Olof},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
 }</code></pre>
   </section>
 </div>

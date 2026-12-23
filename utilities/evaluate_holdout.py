@@ -55,6 +55,15 @@ def run_episode(model, env, deterministic):
         solved = bool(info["at_par"])
         if terminated or truncated:
             break
+    # Untangle before reading quality. `is_at_par` short-circuits on a mesh that
+    # misses par topologically, and the untangler lives past that return, so a
+    # FAILED mesh would otherwise report a raw Laplacian number. Guarded: these
+    # levels are Tiler-native and some carry no geo2d-convertible mesh.
+    try:
+        from src.geo2d_bridge import resmooth_env
+        resmooth_env(env)
+    except Exception:
+        pass
     return {
         "solved": solved,
         "moves": steps,

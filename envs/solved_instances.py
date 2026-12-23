@@ -925,14 +925,19 @@ def resolve_move(env, move, alias):
 
 
 def _play(env, move, alias, linear):
-    """Step the env and, for a vertex insert, learn the new vertex's alias."""
+    """Step the env and, for a vertex insert, learn the new vertex's alias.
+
+    Returns the observation `step` built, so the caller does not build it again:
+    the action mask and feature matrix are most of what a step costs.
+    """
     kind, u, v, created = move
     if kind == "vertex":
         half_edge = _half_edge_between(env.graph, alias[u], alias[v])
-        env.step(linear)
+        obs = env.step(linear)[0]
         alias[created] = env.graph.target_vertex(half_edge, tag=False)
     else:
-        env.step(linear)
+        obs = env.step(linear)[0]
+    return obs
 
 
 def replay(env, instance, num_moves=None, rng=None, on_step=None):
@@ -978,11 +983,10 @@ def replay(env, instance, num_moves=None, rng=None, on_step=None):
         actions.append(linear)
         potentials.append(env.potential)
         playable_sets.append([index for _, index in playable])
-        _play(env, move, alias, linear)
+        obs = _play(env, move, alias, linear)
         if on_step is not None:
             on_step(env)
         remaining.remove(move)
-        obs = env._get_obs()
     return observations, actions, potentials, playable_sets, len(actions), True
 
 

@@ -120,3 +120,11 @@ class EvaluatorAngleEnv(AngleEnvWithLength):
         self._verdict_step = None
         self._verdict = None
         return super().reset(*args, **kwargs)
+
+    def _reset_to_state(self, *args, **kwargs):
+        # The verdict is cached by step number, and a new state restarts at step 0,
+        # so a state loaded directly (the repair and surgery paths do this) would
+        # otherwise inherit the previous episode's step-0 verdict.
+        self._verdict_step = None
+        self._verdict = None
+        return super()._reset_to_state(*args, **kwargs)

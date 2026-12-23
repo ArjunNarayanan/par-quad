@@ -75,7 +75,7 @@ def gmsh_quad_mesh(geometry, lc, options, verbosity=0):
     Algorithm 8 and Blossom, which is one of the seven variants, not all of them.
     """
     import gmsh
-    from geo2d.export import to_geo
+    from geogen.geo2d.export import to_geo
 
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "domain.geo")
@@ -306,6 +306,9 @@ def main():
         read; `level_geometry` inverts the slit. par is unchanged by the round trip
         on all fifteen, so the comparison is on the same domains the agent sees.
         """
+        if suite.startswith("large-"):
+            from utilities.large_holdout import large_geometries
+            return [g for _, g in large_geometries(suite, args.seed, args.n)]
         if suite.startswith("transfer-"):
             # The large-domain set lives in its own module because it needs the
             # extremity cap as well as a corner window; see transfer_set.py.

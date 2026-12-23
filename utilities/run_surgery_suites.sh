@@ -2,7 +2,6 @@
 # The released agent with the repair search on every curved suite, then Gmsh on the same domains
 # (four configurations at the agent's element count, scored on the arc tangents and on chords).
 #   utilities/run_surgery_suites.sh <outdir>
-# Without geogen, point GEOGEN_PATH at tools/geo2d_lite (its domains differ from geo2d's).
 set -u
 OUT=${1:-out/surgery/final}
 PY=${PY:-venv/bin/python}

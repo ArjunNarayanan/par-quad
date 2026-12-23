@@ -1020,6 +1020,8 @@ const SHAPES = {
   "Clover": frozenCurved("Clover"),
   "Boot": frozenCurved("Boot"),
   "Skillet": frozenCurved("Skillet"),
+  "Half disc": frozenCurved("Half disc"),
+  "Fingertip": frozenCurved("Fingertip"),
 };
 
 // --- game -------------------------------------------------------------------

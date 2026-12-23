@@ -62,6 +62,7 @@ from src.feature_extractor import feature_extractor_initializer  # noqa: E402
 from src.policy import CustomActorCriticPolicy  # noqa: E402
 from src.ppo_with_demos import PPOWithDemos  # noqa: E402
 from src.solve_rate_callback import SolveRateCallback  # noqa: E402
+from src.surgery_callback import SurgeryStatsCallback  # noqa: E402
 from src.utils import learning_rate_schedule, load_yaml_config  # noqa: E402
 
 ANCHORS = ("none", "mixture", "inject", "aux")
@@ -266,6 +267,14 @@ def main():
     parser.add_argument("-demo_min_cells", default=2, type=int)
     parser.add_argument("-demo_max_cells", default=14, type=int)
     parser.add_argument("-keep_holdout_domains", action="store_true")
+    parser.add_argument("-force_surgery", action="store_true",
+                        help="collect rollouts with PPOWithDemoRollouts so the seed move a "
+                             "SurgeryEnv offers (config `surgery_probability`) is taken as if "
+                             "sampled, with the current policy's log-probability")
+    parser.add_argument("-forced_imitation", default=0.0, type=float,
+                        help="with -force_surgery: coefficient of a self-imitation step toward "
+                             "forced moves whose advantage was positive (0 = off)")
+    parser.add_argument("-forced_imitation_steps", default=4, type=int)
     parser.add_argument("-critic_warmup", default=60, type=int,
                         help="epochs of value-only fitting before the policy moves")
     parser.add_argument("-critic_lr", default=1.0e-3, type=float)
@@ -328,8 +337,13 @@ def main():
 
     algorithm = PPO
     extra = {}
-    if args.anchor == "inject":
+    if args.anchor == "inject" or args.force_surgery:
+        if args.anchor == "aux":
+            raise SystemExit("-force_surgery does not combine with -anchor aux")
         algorithm = PPOWithDemoRollouts
+        if args.forced_imitation > 0:
+            extra = dict(forced_imitation_coef=args.forced_imitation,
+                         forced_imitation_steps=args.forced_imitation_steps)
     elif args.anchor == "aux":
         algorithm = PPOWithDemos
         data, kept = demo_dataset_from(demo_instances, env_config)
@@ -357,11 +371,13 @@ def main():
     # interval has to be divided by the number of envs to mean timesteps
     checkpoint_every = config.get("checkpoint_every", max(total_timesteps // 40, 1))
     callbacks = [SolveRateCallback(window=config.get("solve_rate_window", 10000)),
+                 SurgeryStatsCallback(window=config.get("solve_rate_window", 10000)),
                  CheckpointCallback(save_freq=max(checkpoint_every // args.num_envs, 1),
                                     save_path=output_dir,
                                     name_prefix="warm_ppo")]
 
     print(f"PPO START : {datetime.datetime.now()}  anchor={args.anchor}  "
+          f"algorithm={algorithm.__name__}  "
           f"envs={args.num_envs}  steps={total_timesteps}")
     model.learn(total_timesteps=total_timesteps, callback=CallbackList(callbacks),
                 reset_num_timesteps=False)

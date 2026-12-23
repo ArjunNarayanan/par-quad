@@ -1,0 +1,193 @@
+{
+ "steps": 0,
+ "suites": {
+  "straight-transfer": {
+   "total": 16,
+   "all_quad": 16,
+   "usable": 11,
+   "at_par": 10,
+   "quality_median": 0.24867724867724883,
+   "quality_p10": 0.12854825628548264,
+   "excess_median": 0.0,
+   "excess_mean": 0.4375,
+   "domains": [
+    {
+     "draw": 3,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.35778320460614405,
+     "elements": 50,
+     "vertices": 74,
+     "irregular": 0,
+     "corners": 34
+    },
+    {
+     "draw": 10,
+     "face": 0,
+     "excess": 1,
+     "par": 0,
+     "quality": 0.22826014033183928,
+     "elements": 71,
+     "vertices": 104,
+     "irregular": 1,
+     "corners": 45
+    },
+    {
+     "draw": 12,
+     "face": 0,
+     "excess": 1,
+     "par": 0,
+     "quality": 0.25938216648873347,
+     "elements": 45,
+     "vertices": 70,
+     "irregular": 1,
+     "corners": 38
+    },
+    {
+     "draw": 17,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.2380952380952382,
+     "elements": 51,
+     "vertices": 77,
+     "irregular": 0,
+     "corners": 42
+    },
+    {
+     "draw": 18,
+     "face": 0,
+     "excess": 1,
+     "par": 0,
+     "quality": 0.2825664333665743,
+     "elements": 67,
+     "vertices": 95,
+     "irregular": 1,
+     "corners": 43
+    },
+    {
+     "draw": 23,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.17461217367099602,
+     "elements": 44,
+     "vertices": 69,
+     "irregular": 0,
+     "corners": 34
+    },
+    {
+     "draw": 24,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.2799999999999998,
+     "elements": 54,
+     "vertices": 81,
+     "irregular": 0,
+     "corners": 40
+    },
+    {
+     "draw": 27,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.19869270799444094,
+     "elements": 70,
+     "vertices": 103,
+     "irregular": 0,
+     "corners": 46
+    },
+    {
+     "draw": 34,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.4444444444444443,
+     "elements": 37,
+     "vertices": 56,
+     "irregular": 0,
+     "corners": 33
+    },
+    {
+     "draw": 47,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.31578947368421045,
+     "elements": 29,
+     "vertices": 49,
+     "irregular": 0,
+     "corners": 27
+    },
+    {
+     "draw": 48,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.25925925925925947,
+     "elements": 46,
+     "vertices": 68,
+     "irregular": 0,
+     "corners": 34
+    },
+    {
+     "draw": 51,
+     "face": 0,
+     "excess": 2,
+     "par": 0,
+     "quality": -0.023833678603747653,
+     "elements": 64,
+     "vertices": 97,
+     "irregular": 2,
+     "corners": 41
+    },
+    {
+     "draw": 53,
+     "face": 0,
+     "excess": 1,
+     "par": 0,
+     "quality": 0.11111111111111117,
+     "elements": 53,
+     "vertices": 76,
+     "irregular": 1,
+     "corners": 34
+    },
+    {
+     "draw": 54,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.1459854014598541,
+     "elements": 54,
+     "vertices": 84,
+     "irregular": 0,
+     "corners": 49
+    },
+    {
+     "draw": 72,
+     "face": 0,
+     "excess": 1,
+     "par": 0,
+     "quality": 0.3157894736842105,
+     "elements": 70,
+     "vertices": 98,
+     "irregular": 1,
+     "corners": 47
+    },
+    {
+     "draw": 76,
+     "face": 0,
+     "excess": 0,
+     "par": 0,
+     "quality": 0.2376419052345239,
+     "elements": 76,
+     "vertices": 109,
+     "irregular": 0,
+     "corners": 47
+    }
+   ]
+  }
+ }
+}

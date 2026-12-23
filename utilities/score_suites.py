@@ -72,12 +72,12 @@ def geometries(name, seed, n, max_corners=24, min_corners=MIN_CORNERS):
 
 
 def score_suite(model, env_config, name, seed, n, n_samples, template_size,
-                max_corners, min_corners=MIN_CORNERS):
+                max_corners, min_corners=MIN_CORNERS, batched=True):
     rows = []
     for index, geometry in enumerate(geometries(name, seed, n, max_corners, min_corners)):
         row, *_ = evaluate_geometry(model, env_config, geometry, index, n_samples,
                                     template_size, drop_collinear=True, keep_frames=False,
-                                    resmooth="optimize", resmooth_iters=10)
+                                    resmooth="optimize", resmooth_iters=10, batched=batched)
         rows.append(row)
     total = len(rows)
     return {
@@ -114,6 +114,10 @@ def main():
     parser.add_argument("-suites", default=",".join(SUITES))
     parser.add_argument("-holdout", action="store_true", help="also score the Mesh Quest levels")
     parser.add_argument("-steps", default=-1, type=int, help="training steps, recorded in the JSON")
+    parser.add_argument("-sequential", action="store_true",
+                        help="run the greedy and sampled rollouts one after another, as "
+                             "before batching; needed to compare against scores recorded "
+                             "that way, since batching draws different samples")
     parser.add_argument("-out", required=True)
     args = parser.parse_args()
 
@@ -124,12 +128,13 @@ def main():
 
     record = {"checkpoint": args.checkpoint, "config": args.config, "steps": args.steps,
               "seed": args.seed, "n_samples": args.n_samples, "repeats": args.repeats,
+              "rollouts": "sequential" if args.sequential else "batched",
               "suites": {}}
     for name in args.suites.split(","):
         t0 = time.time()
         passes = [score_suite(model, env_config, name, args.seed, args.n,
                               args.n_samples, template_size, args.max_corners,
-                              args.min_corners)
+                              args.min_corners, batched=not args.sequential)
                   for _ in range(max(args.repeats, 1))]
         summary = passes[0]
         if len(passes) > 1:

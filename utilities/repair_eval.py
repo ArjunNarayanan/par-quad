@@ -3,7 +3,7 @@
     venv/bin/python utilities/repair_eval.py -config <cfg> -checkpoint <zip> -suite straight-transfer \
         [-rounds 3] [-bar 0.3] [-n 16] [-n_samples 4] -out <json>
 
-Arjun's idea (2026-09-23): the below-bar meshes are slivers and bad angles at boundary corners.
+The idea: the below-bar meshes are slivers and bad angles at boundary corners.
 After the paper protocol picks its best mesh, if its minimum shape quality is under the bar,
 take the worst corner and apply the env's own move that breaks it -- a VERTEX INSERT on the
 longer of its two sides when the corner is thin (aspect >= `-aspect`), a CHORD from the corner

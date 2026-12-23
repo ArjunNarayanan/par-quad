@@ -138,7 +138,7 @@ def main():
     args = parser.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
-    import geo2d
+    from geogen import geo2d
     from copy import deepcopy
     from envs.solved_instances import (default_scratch_env, generate_instances,
                                        replay)

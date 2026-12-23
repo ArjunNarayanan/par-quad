@@ -416,6 +416,11 @@ INITIALIZERS = {
     "Clover": lambda: curved_levels.make_domain("Clover")(TARGET_ANGLE),
     "Boot": lambda: curved_levels.make_domain("Boot")(TARGET_ANGLE),
     "Skillet": lambda: curved_levels.make_domain("Skillet")(TARGET_ANGLE),
+    # the flat-corner case in isolation: arcs split every 45 degrees
+    # as the agent sees them, so each arc vertex wants three and a tile owning two
+    # arc sides at one of them is flat
+    "Half disc": lambda: curved_levels.make_domain("Half disc")(TARGET_ANGLE),
+    "Fingertip": lambda: curved_levels.make_domain("Fingertip")(TARGET_ANGLE),
 }
 
 PORT = 8123

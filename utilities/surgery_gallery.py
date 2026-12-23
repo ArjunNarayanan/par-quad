@@ -62,7 +62,7 @@ def arc_tangents(nodes, mesh, geometry, tol=1e-6):
 def gmsh_tangent(geometry, target, agent, variant="blossom"):
     """Gmsh blossom at `target` elements, interior untangled on the arc tangents, per-element
     tangent-aware quality, in the agent's frame, with wants read off the agent's corners."""
-    from geo2d.smooth import _corner_directions, _corner_terms
+    from geogen.geo2d.smooth import _corner_directions, _corner_terms
     from src.geo2d_bridge import import_geo2d, resmooth_mesh
     from utilities.compare_gmsh import VARIANTS, mesh_at_element_count
     from utilities.curved_report import normalizer

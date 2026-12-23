@@ -60,7 +60,7 @@ class TestUntanglerPort(unittest.TestCase):
 
     def test_it_matches_geo2d_on_the_hole_levels(self):
         try:
-            from geo2d.smooth import optimize as reference
+            from geogen.geo2d.smooth import optimize as reference
 
             from src.geo2d_bridge import import_geo2d, tiler_faces
             geo2d = import_geo2d()

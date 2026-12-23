@@ -3,6 +3,7 @@ from envs.random_polygon_tiler_env import RandomPolygonEnv
 from envs.global_angle_env import AngleEnv as GlobalAngleEnv
 from envs.angle_env_with_length import AngleEnvWithLength
 from envs.evaluator_env import EvaluatorAngleEnv
+from envs.surgery_env import SurgeryEnv
 from envs.topological_env import TopologicalEnv
 import envs.environment_initializers as init
 
@@ -100,6 +101,8 @@ def initialize_environment(env_config):
         return AngleEnvWithLength.from_config(env_config)
     elif env_name == "EvaluatorAngleEnv":
         return EvaluatorAngleEnv.from_config(env_config)
+    elif env_name == "SurgeryEnv":
+        return SurgeryEnv.from_config(env_config)
     elif env_name == "TopologicalEnv":
         return TopologicalEnv.from_config(env_config)
     else:
@@ -118,6 +121,8 @@ def get_env_feature_size(env_config):
         return AngleEnvWithLength.get_feature_size()
     elif env_name == "EvaluatorAngleEnv":
         return EvaluatorAngleEnv.get_feature_size()
+    elif env_name == "SurgeryEnv":
+        return SurgeryEnv.get_feature_size()
     elif env_name == "TopologicalEnv":
         return TopologicalEnv.get_feature_size()
     else:

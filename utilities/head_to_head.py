@@ -2,7 +2,7 @@
 
     venv/bin/python utilities/head_to_head.py -tag mit-2M [-gmsh out/paper/gmsh] [-suites ...]
 
-Arjun's rule (2026-09-23): on a domain, a method WINS if it produces an all-quad mesh and the
+The rule: on a domain, a method WINS if it produces an all-quad mesh and the
 other does not; if both do, the one with the better minimum shape quality (after each side's
 own smoothing) wins; if neither does, the domain is a tie. Counting wins avoids the bias of
 comparing medians over different completed subsets (Gmsh's median is over the 15-27 of 64 it

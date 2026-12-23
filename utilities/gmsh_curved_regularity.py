@@ -77,7 +77,7 @@ def arc_tangents(nodes, mesh, geometry, tol=1e-6):
 
 def tangent_quality(nodes, elements, geometry, untangle=True):
     """(min tangent-aware shape quality, min chord quality) after interior untangling."""
-    from geo2d.smooth import _corner_directions, _corner_terms
+    from geogen.geo2d.smooth import _corner_directions, _corner_terms
 
     from src.geo2d_bridge import import_geo2d, resmooth_mesh
     geo2d = import_geo2d()

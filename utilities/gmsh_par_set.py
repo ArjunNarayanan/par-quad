@@ -32,19 +32,31 @@ from utilities.compare_gmsh import (VARIANTS, domain_corner_wants,  # noqa: E402
                                     mesh_at_element_count, score_mesh)
 from utilities.level_geometry import level_geometry  # noqa: E402
 from utilities.score_par_set import make_env  # noqa: E402
+from copy import deepcopy  # noqa: E402
+from src.geo2d_bridge import env_summary  # noqa: E402
 from utilities.evaluate_geo2d import rollout  # noqa: E402
 
 
 def agent_best(model, env_config, instance, n_samples):
+    """Best-of-N, with the CHOSEN mesh untangled before its quality is read.
+
+    `rollout` reports the env's raw numbers, and `EvaluatorAngleEnv.is_at_par`
+    only untangles a mesh that already reaches par topologically -- so without
+    this the quality reported for every FAILED mesh is a raw Laplacian value.
+    See `test/test_envs/test_scoring_untangles.py`.
+    """
     env = make_env(env_config, instance)
     greedy, _ = rollout(model, env, deterministic=True)
-    best = greedy
+    best, best_graph = greedy, deepcopy(env.graph)
     for _ in range(n_samples):
         sampled, _ = rollout(model, env, deterministic=False)
         if (sampled["face_score"], abs(sampled["vertex_excess"])) < \
            (best["face_score"], abs(best["vertex_excess"])):
-            best = sampled
-    return best
+            best, best_graph = sampled, deepcopy(env.graph)
+    env.graph = best_graph
+    env._update_half_edge_angles()
+    env._update_scores_on_reset()
+    return dict(best, **env_summary(env))
 
 
 def main():

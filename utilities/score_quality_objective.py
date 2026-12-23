@@ -33,6 +33,7 @@ import numpy as np
 import json
 import os
 import sys
+import time
 from copy import deepcopy
 
 sys.path.append(os.getcwd())
@@ -142,6 +143,31 @@ def _save_selected_mesh(directory, suite, env, record, base_wants):
                          vertices=vertices), handle)
 
 
+def _seconds_summary(domains):
+    """Median, mean and max of the per-domain wall-clock seconds (empty if untimed)."""
+    totals = [d["seconds"]["total"] for d in domains if "seconds" in d]
+    if not totals:
+        return {}
+    return {"seconds_median": _median(totals), "seconds_mean": sum(totals) / len(totals),
+            "seconds_max": max(totals)}
+
+
+def _host_info():
+    """Where the timings were taken, so runs on different hardware are not compared."""
+    import platform
+    import socket
+    info = {"hostname": socket.gethostname(), "machine": platform.machine(),
+            "processor": platform.processor(), "cpu_count": os.cpu_count(),
+            "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
+            "slurm_partition": os.environ.get("SLURM_JOB_PARTITION")}
+    try:
+        import torch
+        info["torch_threads"] = torch.get_num_threads()
+    except Exception:
+        pass
+    return info
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("-config",
@@ -166,13 +192,13 @@ def main():
                              "half-edge); the paper default is 3.0, and 6.0 completes the larger domains")
     parser.add_argument("-repair_bar", default=0.3, type=float,
                         help="the quality below which -repair_rounds fires (independent of -usable_at, "
-                             "which the paper queue sets to 0.2 for its logs)")
+                             "which sets only the summary's usable count and the -select regularity bar)")
     parser.add_argument("-repair_budget", default=None, type=int,
                         help="cap on the step budget of each repair continuation (default: the env's own "
                              "budget for the repaired mesh, which on large curved meshes at 6x runs to thousands "
                              "of moves per continuation; one forced move needs only a few closing moves)")
     parser.add_argument("-repair_rounds", default=0, type=int,
-                        help="split-and-continue: when the selected mesh is below -usable_at, force one "
+                        help="split-and-continue: when the selected mesh is below -repair_bar, force one "
                              "move at its worst corner (insert on the long side of a thin corner, chord "
                              "across a bad angle) and let the policy finish, up to this many rounds; "
                              "see utilities/repair_eval.py")
@@ -183,6 +209,11 @@ def main():
     parser.add_argument("-draws", default="",
                         help="comma-separated draw indices to run; every other draw is still drawn (so the "
                              "domains and their indices are unchanged) but not rolled out. For figures.")
+    parser.add_argument("-select", default="quality", choices=("quality", "regularity"),
+                        help="which all-quad candidate is the answer: 'quality' (the paper's: best "
+                             "min quality, then closeness to par) or 'regularity' (among candidates "
+                             "clearing -usable_at, the fewest irregular vertices, then quality; "
+                             "quality-first below the bar)")
     parser.add_argument("-save_meshes", default=None,
                         help="directory: pickle each selected mesh, with the per-vertex degree and wants and "
                              "the record the tables use, as <suite>.draw<NNN>.pkl (read by paper_figure.py)")
@@ -245,6 +276,11 @@ def main():
                 def __call__(self):
                     return deepcopy(graph), dict(desired)
 
+            # Wall-clock per domain, from building the env to the selected mesh (mesh saving
+            # excluded): `attempts` is the rollouts plus untangling every candidate, `repair`
+            # the split-and-continue rounds. Single-process time; chunks run side by side on
+            # one node, so compare only against timings taken the same way.
+            t_start = time.perf_counter()
             cfg = dict(env_config)
             cfg.pop("initializer", None)
             cfg["graph_initializer"] = Fixed()
@@ -302,13 +338,22 @@ def main():
                     resmooth_env(env)
                 except Exception:
                     pass
-                key = (0, -float(env.min_element_quality()), excess)
+                q_c = float(env.min_element_quality())
+                key = (0, -q_c, excess)
+                if args.select == "regularity":
+                    # usable candidates first, by excess then quality; the rest after,
+                    # by quality. The paper key rides along as key[1] so the code
+                    # below, which reads key[1] as -quality, is unchanged
+                    rank = (0, excess, -q_c) if q_c >= threshold else (1, -q_c, excess)
+                    key = (rank, key)
                 if excess == 0:
                     par_reached_topological = True
                     if float(env.min_element_quality()) >= 0.1:
                         par_reached = True
                 if best is None or key < best[0]:
                     best = (key, deepcopy(env.graph))
+            if best is not None and args.select == "regularity":
+                best = (best[0][1], best[1])
             if best is None:
                 best = fallback
             env.graph = best[1]
@@ -320,9 +365,10 @@ def main():
                     resmooth_env(env)
                 except Exception:
                     pass
+            t_attempts = time.perf_counter()
             repaired = 0
             if args.repair_rounds and candidates and -best[0][1] < args.repair_bar:
-                # Split-and-continue (Arjun, 2026-09-23): the below-bar meshes are slivers at
+                # Split-and-continue: the below-bar meshes are slivers at
                 # boundary corners; one forced move there plus the policy's own closing moves
                 # lifts most of them over the bar (utilities/repair_eval.py: 42 -> 53 of 60).
                 from utilities.repair_eval import forced_move, wants_for
@@ -371,6 +417,7 @@ def main():
                 env.vertex_desired_options = env._compute_desired_options()
             face, _, excess = best[0]
             quality = float(env.min_element_quality())
+            t_end = time.perf_counter()
             qualities.append(quality)
             # per-domain record, so a Gmsh baseline can be matched to THIS
             # mesh's element count and the comparison paired domain by domain
@@ -390,6 +437,9 @@ def main():
                 "par_reached": bool(par_reached),
                 "par_reached_topological": bool(par_reached_topological),
                 "repair_rounds": int(repaired),
+                "seconds": {"attempts": round(t_attempts - t_start, 3),
+                            "repair": round(t_end - t_attempts, 3),
+                            "total": round(t_end - t_start, 3)},
             })
             if args.save_meshes:
                 _save_selected_mesh(args.save_meshes, suite, env, domains[-1], dict(desired))
@@ -408,6 +458,7 @@ def main():
             "quality_p10": _percentile(quad_qualities, 10),
             "excess_median": _median(excesses),
             "excess_mean": (sum(excesses) / len(excesses)) if excesses else float("nan"),
+            **_seconds_summary(domains),
             "domains": domains,
         }
         r = report[suite]
@@ -421,7 +472,7 @@ def main():
     if args.out:
         os.makedirs(os.path.dirname(args.out), exist_ok=True)
         with open(args.out, "w") as handle:
-            json.dump({"steps": args.steps, "suites": report}, handle, indent=2)
+            json.dump({"steps": args.steps, "suites": report, "host": _host_info()}, handle, indent=2)
 
 
 if __name__ == "__main__":

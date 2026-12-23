@@ -512,11 +512,14 @@ class Tiler(nx.MultiGraph):
         return self.generate_half_edge_face_loop(halfedge_idx)
 
     def is_half_edge(self, hidx):
+        # `half_edges` holds exactly the graph's "half_edge" and "boundary" nodes
+        # (test_half_edge_index), so the tag tells the two apart without a
+        # networkx lookup -- this is called hundreds of times per env step
         if hidx is None:
             return False
 
         hidx = self._ensure_tag_form(hidx, self.half_edge_tag)
-        return self.has_node(hidx) and self.nodes[hidx].get("type") == "half_edge"
+        return hidx[1] == self.half_edge_tag and hidx in self.half_edges
 
     def is_boundary_half_edge(self, hidx):
         if hidx is None:

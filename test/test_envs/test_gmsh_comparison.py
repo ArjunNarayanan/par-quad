@@ -18,7 +18,7 @@ import pytest
 
 sys.path.append(os.getcwd())
 
-geo2d = pytest.importorskip("geo2d", reason="geogen is not installed")
+geo2d = pytest.importorskip("geogen.geo2d", reason="geogen is not installed")
 
 from src.geo2d_bridge import (env_summary, geometry_to_tiler, make_geo2d_env,  # noqa: E402
                               tiler_faces)
@@ -94,15 +94,15 @@ def test_the_optimised_slide_survives_a_singular_newton_step():
     import numpy as np
     import pytest
 
-    pytest.importorskip("geo2d")
+    pytest.importorskip("geogen.geo2d")
     from src.geo2d_bridge import import_geo2d, resmooth_mesh
     geo2d = import_geo2d()
 
     # `geo2d.smooth` the FUNCTION shadows `geo2d.smooth` the module, so the
     # module is only reachable through sys.modules -- which is also what
-    # `from geo2d.smooth import _optimize_node` resolves against
+    # `from geogen.geo2d.smooth import _optimize_node` resolves against
     import sys as _sys
-    smooth = _sys.modules["geo2d.smooth"]
+    smooth = _sys.modules["geogen.geo2d.smooth"]
     real = smooth._optimize_node
     calls = {"n": 0}
 

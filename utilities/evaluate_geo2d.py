@@ -34,6 +34,7 @@ import argparse
 import csv
 import json
 import os
+import pickle
 import sys
 
 import matplotlib
@@ -41,7 +42,6 @@ matplotlib.use("Agg")
 import matplotlib.ticker  # noqa: E402
 
 import matplotlib.pyplot as plt  # noqa: E402
-from copy import deepcopy
 
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
@@ -51,7 +51,7 @@ from matplotlib.patches import Patch  # noqa: E402
 
 sys.path.append(os.getcwd())
 
-from src.geo2d_bridge import (env_summary, import_geo2d, load_model,  # noqa: E402
+from src.geo2d_bridge import (env_summary, raw_env_summary, import_geo2d, load_model,  # noqa: E402
                               make_geo2d_env, resmooth_env, tiler_to_geo2d_mesh)
 from src.utils import load_yaml_config  # noqa: E402
 from utilities.animate_holdout import (BAD_FILL, DONE_FILL, EDGE_COLOUR,  # noqa: E402
@@ -74,6 +74,102 @@ def _state_rank(env):
     return (env.global_face_score, abs(env.global_vertex_score - env.par))
 
 
+def _copy_graph(graph):
+    """An independent copy of a Tiler, about 4x faster than `deepcopy`.
+
+    The best-state tracker below snapshots the mesh on nearly every move, since
+    early on almost every move improves the rank, and `deepcopy`'s pure-Python
+    walk of the networkx dicts was the largest single cost of an evaluation.
+    """
+    return pickle.loads(pickle.dumps(graph, pickle.HIGHEST_PROTOCOL))
+
+
+def _actions(model, observations, deterministic):
+    """One forward pass for a batch of envs, greedy or sampled per row.
+
+    Draws a sample only when some row asks for one, and only then, so a batch
+    of one consumes torch's RNG exactly as `model.predict` does and the
+    sequential protocol reproduces its old draws.
+    """
+    policy = model.policy
+    policy.set_training_mode(False)
+    stacked = {key: np.stack([o[key] for o in observations]) for key in observations[0]}
+    tensor, _ = policy.obs_to_tensor(stacked)
+    with torch.no_grad():
+        distribution = policy.get_distribution(tensor)
+        if all(deterministic):
+            actions = distribution.get_actions(deterministic=True)
+        elif not any(deterministic):
+            actions = distribution.get_actions(deterministic=False)
+        else:
+            greedy = distribution.get_actions(deterministic=True)
+            sampled = distribution.get_actions(deterministic=False)
+            rows = torch.as_tensor(deterministic, device=greedy.device)
+            actions = torch.where(rows, greedy, sampled)
+    return [int(a) for a in actions.cpu().numpy().reshape(-1)]
+
+
+def rollouts(model, envs, deterministic, keep_frames=None, keep_best=True):
+    """Episodes on several envs in lock step, one batched forward pass per move.
+
+    Each env follows exactly the protocol of `rollout` -- it stops at par, at a
+    terminal step or after `max_steps` moves -- and drops out of the batch when
+    it does, so an env's trajectory depends only on its own actions. Batching the
+    greedy rollout with N sampled ones is what makes best-of-N cost about one
+    rollout's worth of forward passes rather than N+1.
+
+    Returns one `(summary, frames)` per env, as `rollout` does.
+    """
+    count = len(envs)
+    keep_frames = list(keep_frames) if keep_frames is not None else [False] * count
+    observations, frames, best, budget = [], [], [], []
+    for env, frames_wanted in zip(envs, keep_frames):
+        obs, _ = env.reset()
+        observations.append(obs)
+        frames.append([snapshot(env)] if frames_wanted else [])
+        best.append((_state_rank(env), _copy_graph(env.graph), dict(env.vertex_desired_degree))
+                    if keep_best else None)
+        budget.append(env.max_steps)
+    moves = [0] * count
+    active = [True] * count
+    while True:
+        for i, env in enumerate(envs):
+            if active[i] and (moves[i] >= budget[i] or env.is_at_par()):
+                active[i] = False
+        live = [i for i in range(count) if active[i]]
+        if not live:
+            break
+        actions = _actions(model, [observations[i] for i in live],
+                           [deterministic[i] for i in live])
+        for i, action in zip(live, actions):
+            env = envs[i]
+            observations[i], _, terminated, truncated, _ = env.step(action)
+            moves[i] += 1
+            if keep_frames[i]:
+                frames[i].append(snapshot(env, previous_edges=frames[i][-1]["edges"]))
+            if keep_best and _state_rank(env) < best[i][0]:
+                best[i] = (_state_rank(env), _copy_graph(env.graph), dict(env.vertex_desired_degree))
+            if terminated or truncated:
+                active[i] = False
+
+    results = []
+    for i, env in enumerate(envs):
+        if keep_best and _state_rank(env) > best[i][0]:
+            env.graph = best[i][1]
+            env.vertex_desired_degree = best[i][2]
+            # the angle cache is keyed by half-edge and belongs to the graph we just
+            # replaced, so it has to be rebuilt before any score touches it
+            env._update_half_edge_angles()
+            env._update_scores_on_reset()
+        if not keep_frames[i]:
+            # a lone final snapshot has no previous frame, so nothing counts as "new"
+            frames[i] = [snapshot(env)]
+            frames[i][-1]["new_edges"] = set()
+        # the BEFORE half of finish()'s pair, so deliberately not untangled
+        results.append((raw_env_summary(env), frames[i]))
+    return results
+
+
 def rollout(model, env, deterministic, keep_frames=False, keep_best=True):
     """One episode. Returns (summary, frames); frames is empty unless asked for.
 
@@ -85,34 +181,7 @@ def rollout(model, env, deterministic, keep_frames=False, keep_best=True):
     terminal state throws that away. Ranked `(face_score, distance from par)`, so
     an all-quad mesh wins over a closer-to-par one with a stray triangle.
     """
-    obs, _ = env.reset()
-    frames = [snapshot(env)] if keep_frames else []
-    best = None
-    if keep_best:
-        best = (_state_rank(env), deepcopy(env.graph), dict(env.vertex_desired_degree))
-    for _ in range(env.max_steps):
-        if env.is_at_par():
-            break
-        action, _ = model.predict(_batch(obs), deterministic=deterministic)
-        obs, _, terminated, truncated, _ = env.step(int(np.asarray(action).ravel()[0]))
-        if keep_frames:
-            frames.append(snapshot(env, previous_edges=frames[-1]["edges"]))
-        if keep_best and _state_rank(env) < best[0]:
-            best = (_state_rank(env), deepcopy(env.graph), dict(env.vertex_desired_degree))
-        if terminated or truncated:
-            break
-    if keep_best and _state_rank(env) > best[0]:
-        env.graph = best[1]
-        env.vertex_desired_degree = best[2]
-        # the angle cache is keyed by half-edge and belongs to the graph we just
-        # replaced, so it has to be rebuilt before any score touches it
-        env._update_half_edge_angles()
-        env._update_scores_on_reset()
-    if not keep_frames:
-        # a lone final snapshot has no previous frame, so nothing counts as "new"
-        frames = [snapshot(env)]
-        frames[-1]["new_edges"] = set()
-    return env_summary(env), frames
+    return rollouts(model, [env], [deterministic], [keep_frames], keep_best)[0]
 
 
 def finish(env, frames, resmooth, resmooth_iters):
@@ -123,12 +192,13 @@ def finish(env, frames, resmooth, resmooth_iters):
     """
     before = frames[-1]
     if resmooth == "none":
-        return env_summary(env), before, tiler_to_geo2d_mesh(env.graph)
+        # resmooth="none" means the caller asked for no post-processing
+        return raw_env_summary(env), before, tiler_to_geo2d_mesh(env.graph)
     mesh = resmooth_env(env, iters=resmooth_iters, method=resmooth)
     after = snapshot(env, previous_edges=before["edges"])
     after["new_edges"] = set()
     frames.append(after)
-    return env_summary(env), after, mesh
+    return raw_env_summary(env), after, mesh  # resmooth_env already ran
 
 
 def _rank(summary):
@@ -138,20 +208,44 @@ def _rank(summary):
 
 
 def evaluate_geometry(model, env_config, geometry, index, n_samples, template_size,
-                      drop_collinear, keep_frames, resmooth="optimize", resmooth_iters=10):
-    env = make_geo2d_env(env_config, geometry, template_size=template_size,
-                         drop_collinear=drop_collinear)
-    greedy, frames = rollout(model, env, deterministic=True, keep_frames=keep_frames)
+                      drop_collinear, keep_frames, resmooth="optimize", resmooth_iters=10,
+                      batched=True):
+    """Greedy plus `n_samples` sampled rollouts on one domain, best of them kept.
+
+    `batched` runs all of them in lock step on their own envs, one forward pass
+    per move for the lot. The greedy rollout is unchanged by it; the sampled ones
+    are an equally valid but DIFFERENT draw from the sequential protocol's, since
+    the batch consumes torch's RNG in another order, so a comparison against
+    numbers scored sequentially needs `batched=False` on both sides.
+    """
+    def make():
+        return make_geo2d_env(env_config, geometry, template_size=template_size,
+                              drop_collinear=drop_collinear)
+
+    env = make()
+    if batched:
+        envs = [env] + [make() for _ in range(n_samples)]
+        results = rollouts(model, envs, [True] + [False] * n_samples,
+                           keep_frames=[keep_frames] + [False] * n_samples)
+        (greedy, frames), sampled_results = results[0], results[1:]
+        sampled_envs = envs[1:]
+    else:
+        greedy, frames = rollout(model, env, deterministic=True, keep_frames=keep_frames)
     greedy_before = frames[-1]
     greedy_after, greedy_frame, greedy_mesh = finish(env, frames, resmooth, resmooth_iters)
 
     best, best_after, best_frame, best_mesh, hits = greedy, greedy_after, greedy_frame, greedy_mesh, 0
-    for _ in range(n_samples):
-        sampled, sampled_frames = rollout(model, env, deterministic=False)
+    for k in range(n_samples):
+        if batched:
+            (sampled, sampled_frames), sampled_env = sampled_results[k], sampled_envs[k]
+        else:
+            sampled, sampled_frames = rollout(model, env, deterministic=False)
+            sampled_env = env
         hits += int(sampled["solved"])
         if _rank(sampled) < _rank(best):
             best = sampled
-            best_after, best_frame, best_mesh = finish(env, sampled_frames, resmooth, resmooth_iters)
+            best_after, best_frame, best_mesh = finish(sampled_env, sampled_frames, resmooth,
+                                                       resmooth_iters)
 
     row = {
         "index": index,
@@ -377,6 +471,9 @@ def main():
     parser.add_argument("-resmooth", default="optimize", choices=["none", "optimize", "smart"],
                         help="geo2d smoother applied to the final mesh, after the episode")
     parser.add_argument("-resmooth_iters", default=10, type=int)
+    parser.add_argument("-sequential", action="store_true",
+                        help="rollouts one after another rather than batched in lock step; "
+                             "reproduces the sampled draws of runs scored before batching")
     parser.add_argument("-columns", default=6, type=int)
     parser.add_argument("-title", default=None)
     parser.add_argument("-rng_seed", default=0, type=int,
@@ -412,7 +509,8 @@ def main():
         row, frames, before, greedy_frame, best_frame, greedy_mesh, best_mesh = evaluate_geometry(
             model, env_config, geometry, index, args.n_samples, template_size,
             drop_collinear=not args.keep_collinear, keep_frames=args.gif,
-            resmooth=args.resmooth, resmooth_iters=args.resmooth_iters)
+            resmooth=args.resmooth, resmooth_iters=args.resmooth_iters,
+            batched=not args.sequential)
         rows.append(row)
         rollouts.append(frames)
         before_frames.append(before)

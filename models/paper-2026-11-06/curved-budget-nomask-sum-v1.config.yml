@@ -1,0 +1,178 @@
+########################################################################################
+# curved-budget-nomask-sum-v1  --  the paper's agent with curved training (stage 2, 3M PPO steps)
+#
+# LINEAGE
+#   released agent (models/paper-2026-09-24/pinwheel-mitq-e2e-v1-4M.zip)
+#   -> experiments/self-play/quad/curved-surgery-control-v2: 4M PPO steps on straight-sided
+#      and curved domains
+#   -> this config: 3M PPO steps from that run's 4.0M checkpoint, seed 0. 7M steps in all
+#      after the released agent. Checkpoint: models/paper-2026-11-06/curved-budget-nomask-sum-v1-3M.zip
+#
+# CHANGES against curved-surgery-control-v2
+#   * curved_max_steps_factor 6.0: domains with arcs get twice the straight-sided move budget.
+#   * quality is measured over every face and aggregated as a SUM, so every element of
+#     quality zero is charged, not only the worst; quality_potential_weight 5.
+#   * mask_flat_quads off.
+#
+# TRAINING (one 32-core CPU node)
+#   venv/bin/python workflows/train_warm_ppo.py -config experiments/self-play/quad/curved-budget-nomask-sum-v1/config.yml \
+#       -checkpoint <curved-surgery-control-v2's 4.0M checkpoint> \
+#       -num_envs 7 -torch_threads 24 -anchor mixture -demo_generator -demo_probability 0.35 \
+#       -demo_hole_probability 0.30 -demo_pinwheel_probability 0.40 -demo_gate untangle \
+#       -critic_warmup 40 -total_timesteps 3000000 -seed 0 -force_surgery -out experiments/self-play/quad/curved-budget-nomask-sum-v1
+#   -force_surgery selects the rollout collector these runs used; with surgery_probability 0
+#   no move is ever forced.
+#
+# RESULTS (the paper's evaluation procedure, repair capped at 50 moves; six rollout seeds)
+#   96 curved domains, 8-24 corners: at par on 31.3, median excess over par 2.
+#   96 straight-sided domains, 8-24 corners: usable on all 96, at par on 81.0.
+environment:
+  name: SurgeryEnv
+  # geometry stays in the loop -- ten features, Laplacian between moves, the same
+  # eight global entries as AngleEnvWithLength. Only the win test moves: at a
+  # topologically at-par state the mesh is untangled IN PLACE and accepted on a
+  # DEGENERACY bar rather than on what a Laplacian could draw. Without this the
+  # k=4 pinwheel (0.203 under a Laplacian, 0.4 gate) is refused -- the run would
+  # teach the structure in cloning and punish it in reinforcement. The untangled
+  # mesh is kept because resmooth_env never returns something worse than it was
+  # given, so the agent carries on from the better drawing of its own topology.
+  # the gate is the USABLE bar (0.3, the paper's), not the 0.1 degeneracy bar: a par mesh
+  # below 0.3 is not done, so the episode continues from it -- which is exactly the state
+  # training-time surgery acts on. Smoothing keys left unset so the gate untangles as the
+  # scorer does (geo2d_bridge.SMOOTHING), not with the cheap Laplacian slide.
+  degeneracy_threshold: 0.3
+  evaluator: untangle
+  initializer:
+    name: Mixture
+    # the released six straight families at half the weight, the two curved families at the other half
+    weights: [0.0833, 0.0833, 0.0834, 0.0833, 0.0833, 0.0834, 0.25, 0.25]
+    components:
+      # --- hole-free: the three families the v1 study measured -----------------
+      - name: Custom
+        factory: "src.geo2d_bridge:make_initializer"
+        preset: polycube
+        n_holes: 0
+        max_corners: 24
+      - name: Custom
+        factory: "src.geo2d_bridge:make_initializer"
+        preset: straight
+        n_holes: 0
+        max_corners: 24
+      - name: Custom
+        factory: "src.geo2d_bridge:make_initializer"
+        preset: straight
+        n_holes: 0
+        ratio: 5
+        n_ops: [1, 2]
+        n_mods: [0, 1]
+        max_corners: 24
+      # --- with holes: new in this study --------------------------------------
+      - name: Custom
+        factory: "src.geo2d_bridge:make_initializer"
+        preset: polycube
+        n_holes: [1, 2]
+        ratio: 8
+        max_corners: 24
+      - name: Custom
+        factory: "src.geo2d_bridge:make_initializer"
+        preset: straight
+        n_holes: [1, 2]
+        ratio: 8
+        n_ops: [1, 2]
+        n_mods: [0, 2]
+        max_corners: 24
+      - name: Custom
+        factory: "src.geo2d_bridge:make_initializer"
+        preset: straight
+        n_holes: 1
+        ratio: 6
+        n_ops: [1, 2]
+        n_mods: [0, 1]
+        max_corners: 20
+      # --- curved: the paper's appendix families, arcs densified to 45 degrees ------
+      - name: Custom
+        factory: "src.geo2d_bridge:make_initializer"
+        preset: rounded
+        n_holes: 0
+        allow_curves: true
+        min_corners: 8
+        max_corners: 24
+        densify_sweep: 45
+      - name: Custom
+        factory: "src.geo2d_bridge:make_initializer"
+        preset: rounded
+        n_holes: [1, 2]
+        allow_curves: true
+        min_corners: 8
+        max_corners: 24
+        densify_sweep: 45
+  face_desired_degree: 4
+  template_size: 64
+  normalize_lengths: median
+  global_features: intensive
+  max_edge_addition_steps: 3
+  max_steps_factor: 3.0
+  curved_max_steps_factor: 6.0  # domains with arcs get twice the moves
+  min_max_steps: 12
+  smooth_iterations: 5
+  face_degree_threshold: 15
+  vertex_degree_threshold: 8
+  reward_mode: normalized
+  step_cost: 0.10
+  vertex_potential_weight: 1.0
+  par_bonus: 1.0
+  quality_penalty: 1.0
+  quality_threshold: 0.4
+  quality_metric: shape
+  # --- training-time surgery (envs/surgery_env.py) ---------------------------------
+  surgery_bar: 0.3              # untangled min shape quality below which a state triggers
+  surgery_max_excess: 2         # ... if all-quad and within 2 of par (one defect pair)
+  surgery_max_per_episode: 3
+  surgery_max_checks: 8         # extra untangler calls an episode for detection
+  surgery_rule: long_side
+  surgery_recenter: true        # the window turns onto the worst element at a trigger
+  surgery_budget: true          # top the budget up to leave room to close a sheet
+  surgery_probability: 0.0      # nothing forced in this line
+  surgery_usable_ending: curved # straight-sided domains end at par only
+  quality_aggregate: sum
+  quality_potential_weight: 5.0
+  mask_flat_quads: false
+  allow_digon: false
+  allow_delete: false
+  deterministic_center: true
+  center_mode: sticky_face
+  global_observation: true
+  target_in_observation: false
+  resample_if_at_par: true
+  terminate_on_overflow: false
+
+feature_extractor:
+  type: Convolution
+  output_features: 96
+  number_of_layers: 4
+
+policy:
+  use_critic: True
+  ortho_init: False
+
+PPO:
+  gamma: 1.0
+  n_steps: 512
+  batch_size: 256
+  n_epochs: 4
+  gae_lambda: 1.0
+  ent_coef: 5.0e-3
+  vf_coef: 0.5
+  clip_range: 0.2
+  max_grad_norm: 1.0
+  learning_rate: lin_1.0e-4
+  target_kl: 0.03
+
+holdout:
+  every: 200000
+  n_samples: 5
+  beam: 0
+
+solve_rate_window: 10000
+checkpoint_every: 500000
+total_timesteps: 3_000_000

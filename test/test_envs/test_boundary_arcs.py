@@ -26,7 +26,7 @@ def _quarter_circle():
 
 
 def test_the_arc_evaluates_where_geo2d_does():
-    geo2d = pytest.importorskip("geo2d")
+    geo2d = pytest.importorskip("geogen.geo2d")
     loop = geo2d.generate(3, preset="rounded").outer
     index = int(np.flatnonzero(loop.is_arc())[0])
     edge = loop.edge(index)

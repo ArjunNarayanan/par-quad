@@ -60,7 +60,7 @@ class TestNormalizedReward(unittest.TestCase):
         env = build("normalized")
         env.reset()
         self.assertGreaterEqual(env.initial_defect, 1.0)
-        env._compute_potential = lambda: 0.0
+        env._topological_potential = lambda: 0.0
         self.assertEqual(env._capture_initial_defect(), 1.0)
 
     def test_scale_free_across_polygon_size(self):

@@ -49,8 +49,6 @@ tzdata==2025.2
 Werkzeug==3.1.3
 wheel==0.45.1
 
-# geo2d random geometries for src/geo2d_bridge.py and utilities/evaluate_geo2d.py.
-# geogen is a separate repository (https://github.com/popersson/geogen); install it
-# into the same environment, editable from a sibling checkout or pinned to a tag:
-#   pip install -e ../geogen
-#   pip install "geogen @ git+ssh://git@github.com/popersson/geogen.git@v0.1.0"
+# geo2d, the domain generator (https://github.com/popersson/geogen), pinned to the commit the
+# paper's evaluation domains were checked against
+geogen @ git+https://github.com/popersson/geogen.git@c9f12f1ac548a3f792aecdb2f059809bc80f6a85
